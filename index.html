@@ -324,6 +324,7 @@
   let 이메일창 = null, 신분증받는중 = null, 내이메일 = null, 막힘 = null;   // 막힘: 승인이 안 됐을 때 보여 줄 것
   let 마지막신분증 = null;   // 승인 요청을 보낼 때 다시 쓴다 (한 시간 유효). { 종류: '증명서' | '출입증', 값 }
   let 증명서준비됨 = false;
+  let 출입증끝 = 0;   // 지금 출입증이 만료되는 때. 저장을 누를 때 미리 새로 받는 데 쓴다
   let 단위 = '일';               // 보고 있는 회고: '일' · '주' · '분기' · '연'
   let 보는날 = 자정(new Date());   // 주간일 때는 이 날이 든 주를 본다
   const 안쓴글 = new Map();   // 저장 안 한 글: 칸 열쇠 → 적은 글. 다시 그려도 남긴다
@@ -354,7 +355,7 @@
     // 출입증은 한 시간쯤 지나면 만료된다. 그때는 조용히 새로 받아 한 번 더 해본다.
     if (r.status === 401 && !재시도했나) {
       출입증지우기();
-      try { await 출입증받기(true); } catch (e) { throw new Error('로그인이 풀렸습니다. 새로고침해 주세요.'); }
+      try { await 출입증받기(true); } catch (e) { const 풀림 = new Error('로그인이 풀렸습니다.'); 풀림.로그인풀림 = true; throw 풀림; }
       return api(url, options, true);
     }
     if (!r.ok) throw new Error(r.status + '\n' + t);
@@ -369,12 +370,13 @@
   //  · 조용히(prompt:'') — 전에 이 앱에 동의한 사람이면 창이 잠깐 떴다 저절로 닫힌다
   //  · 창 띄우기        — 처음이거나 동의가 풀렸을 때
   function 출입증두기(t, 초) {
+    출입증끝 = Date.now() + 초*1000;
     try { localStorage.setItem(출입증키, JSON.stringify({ t, 만료: Date.now() + 초*1000 })); } catch (e) {}
   }
   function 둔출입증() {
     try {
       const o = JSON.parse(localStorage.getItem(출입증키) || 'null');
-      if (o && o.t && o.만료 - Date.now() > 5*60*1000) return o.t;   // 5분 넘게 남았을 때만
+      if (o && o.t && o.만료 - Date.now() > 5*60*1000) { 출입증끝 = o.만료; return o.t; }   // 5분 넘게 남았을 때만
     } catch (e) {}
     return null;
   }
@@ -444,7 +446,27 @@
   function 여는시간두기() { try { localStorage.setItem(여는시간키, 여는시간.join(' · ')); } catch (e) {} }
   function 여는시간읽기() { try { return localStorage.getItem(여는시간키); } catch (e) { return null; } }
 
+  // 카카오톡 같은 앱 안에서 링크를 열면 구글이 로그인을 막는다. 로그인 전에 알리고 바깥 브라우저로 보낸다
+  function 앱안브라우저() {
+    const u = navigator.userAgent;
+    return /KAKAOTALK/i.test(u) ? '카카오톡' : /NAVER\(inapp|Instagram|FBAN|FBAV|\bLine\//i.test(u) ? '지금 앱' : null;
+  }
+  function 밖에서열기안내(어디) {
+    알림(''); 화면.innerHTML = '';
+    const 카드 = 요소('div','card');
+    카드.append(요소('div','영역이름','크롬이나 사파리에서 열어 주세요'),
+      요소('div','알려줌', 어디 + ' 안에서는 구글 로그인이 되지 않습니다.'));
+    if (어디 === '카카오톡') {
+      const b = 요소('button','작은단추','브라우저로 열기'); b.style.marginTop = '10px';
+      b.addEventListener('click', () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); });
+      카드.appendChild(b);
+    }
+    카드.appendChild(요소('div','안내글','안 열리면 이 화면의 메뉴에서 「다른 브라우저로 열기」를 누르거나, 주소를 복사해 크롬이나 사파리에 붙여 넣어 주세요.'));
+    화면.appendChild(카드);
+  }
   function initGoogle() {
+    const 안 = 앱안브라우저();
+    if (안) { 밖에서열기안내(안); return; }
     시간재기('구글 준비');
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID, scope: SCOPE,
@@ -670,6 +692,7 @@
     출입증지우기(); 승인지우기(); 계정기억하기(null);
     // 신원 증명서도 앞 계정으로 저절로 골라지지 않게 한다. 다음 확인 때 새 계정으로 다시 준비한다
     if (증명서준비됨) { google.accounts.id.disableAutoSelect(); 증명서준비됨 = false; }
+    못보낸것.length = 0;   // 앞 계정의 것을 다른 계정 시트에 쓰지 않는다
     token = null; 시트ID = null; 내이메일 = null; 막힘 = null; 마지막신분증 = null; 자료 = null; 화면.innerHTML = '';
     try { await 출입증받기(false, true); await 준비(); }
     catch (e) { loginBtn.disabled = false; loginBtn.style.display = ''; 알림('로그인 창이 닫혔습니다. 다시 눌러 주세요.', 'step'); }
@@ -1024,19 +1047,22 @@
   const 설정단추 = document.getElementById('설정단추');
   설정단추.addEventListener('click', () => 설정열기());
   const 로드맵단추 = document.getElementById('로드맵단추');
-  로드맵단추.addEventListener('click', () => 로드맵열기(분기찾기(자정(new Date())).연));
+  // 새해가 한 달 안으로 다가오면 다음 해 로드맵을 연다 — 연말 모임에서 그리는 것은 다음 해 것이다 (설계 5-3). 올해 것은 ◀로 본다
+  로드맵단추.addEventListener('click', () => 로드맵열기(분기찾기(하루뒤(자정(new Date()), 31)).연));
   // 머리의 두 단추(로드맵 · 설정)는 회고 화면에서만 보인다
   const 머리단추 = { set display(v) { 설정단추.style.display = v; 로드맵단추.style.display = v; } };
   function 설정열기() { if (!자료) return; 화면종류 = '설정'; 설정편집 = null; 화면그리기(); window.scrollTo(0, 0); }
   function 설정닫기() { 화면종류 = '회고'; 설정편집 = null; 화면그리기(); 그리기(); window.scrollTo(0, 0); }
 
   async function 그리기(저장기다리기 = true, 미리읽은) {
+    if (저장기다리기 && 못보낸것.length) 저장하기(async () => {});   // 로그인이 풀려 남은 저장부터 보낸다
     if (저장기다리기) await 저장줄;
+    if (저장기다리기 && 못보낸것.length) return;   // 아직 못 보냈다 — 새로 읽으면 안 들어간 글이 사라져 보인다
     const 볼것 = 지금보기();
     알림('불러오는 중…','step');
     let 읽은것;
     try { 읽은것 = await 모으기(볼것, 미리읽은); }
-    catch (e) { 알림('기록을 불러오지 못했습니다.\n'+e.message,'err'); return; }
+    catch (e) { if (e.로그인풀림) 다시로그인알림(); else 알림('기록을 불러오지 못했습니다.\n'+e.message,'err'); return; }
     const 현재 = 지금보기();
     if (현재.단위 !== 볼것.단위 || 현재.기간 !== 볼것.기간) return;   // 그사이 다른 기간으로 넘겼다
     자료 = 읽은것; 보기 = 볼것;
@@ -1266,7 +1292,24 @@
   // 평가를 ○→△→✕로 빨리 바꿔도 시트에 남을 것은 마지막 값뿐이다. 그래서 그런 쓰기는 늘 전체 값을 쓴다
   let 저장줄 = Promise.resolve(), 남은저장 = 0, 저장실패 = null, 실패덧글 = [];
   const 마지막쓰기 = new Map();
+  const 못보낸것 = [];   // 보낼 차례의 쓰기. 로그인이 풀리면 여기 남아 있다가 다시 로그인하면 순서대로 보낸다
+  // 출입증은 한 시간짜리다. 저장이 거절된 뒤에 새로 받으려 하면 휴대폰이 구글 창을 막을 수 있어,
+  // 만료가 5분 안으로 남았으면 저장을 누른 그 순간에 미리 받는다
+  function 출입증미리받기() {
+    if (출입증끝 && 출입증끝 - Date.now() < 5*60*1000 && !받는중) 출입증받기(true).catch(() => {});
+  }
+  // 로그인이 풀려도 새로고침시키지 않는다 — 아직 안 들어간 글이 사라진다
+  function 다시로그인알림() {
+    알림('로그인이 풀렸습니다. 새로고침하지 말고 「다시 로그인」을 눌러 주세요.' + (못보낸것.length ? '\n저장하지 못한 것은 로그인하면 이어서 저장합니다.' : ''), 'err');
+    const b = 요소('button','닫기','다시 로그인');
+    b.addEventListener('click', async () => {
+      try { await 출입증받기(false); } catch (e) { 다시로그인알림(); return; }
+      그리기();
+    });
+    msg.firstChild.insertBefore(b, msg.firstChild.lastChild);   // 「닫기」보다 먼저
+  }
   function 저장하기(일, 실패하면, 합칠열쇠) {
+    출입증미리받기();
     남은저장++;
     알림('저장하는 중…','step');
     const 표 = {};
@@ -1274,10 +1317,19 @@
     저장줄 = 저장줄.then(async () => {
       const 버림 = 합칠열쇠 && 마지막쓰기.get(합칠열쇠) !== 표;
       if (합칠열쇠 && !버림) 마지막쓰기.delete(합칠열쇠);
-      try { if (!버림) await 일(); }
-      catch (e) { const 덧 = 실패하면 && 실패하면(); if (덧) 실패덧글.push(덧); 저장실패 = 저장실패 || e; }
+      if (!버림) 못보낸것.push({ 일, 실패하면 });
+      while (못보낸것.length) {
+        const 쓰기 = 못보낸것[0];
+        try { await 쓰기.일(); }
+        catch (e) {
+          if (e.로그인풀림) break;   // 남겨 두었다가 다시 로그인하면 보낸다
+          const 덧 = 쓰기.실패하면 && 쓰기.실패하면(); if (덧) 실패덧글.push(덧); 저장실패 = 저장실패 || e;
+        }
+        못보낸것.shift();
+      }
       남은저장--;
       if (남은저장 > 0) return;
+      if (못보낸것.length) { 다시로그인알림(); return; }
       if (저장실패) {
         const e = 저장실패, 덧 = 실패덧글.join('\n'); 저장실패 = null; 실패덧글 = [];
         await 그리기(false);
@@ -2638,7 +2690,7 @@
   }
 
   // 저장 중이거나 저장 안 한 글이 있으면 떠나기 전에 묻는다
-  window.addEventListener('beforeunload', ev => { if (안쓴글.size || 남은저장) { ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('beforeunload', ev => { if (안쓴글.size || 남은저장 || 못보낸것.length) { ev.preventDefault(); ev.returnValue = ''; } });
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer onload="initGoogle()"></script>
 </body>
