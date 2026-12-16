@@ -10,6 +10,7 @@
 //   __신분증 = '먹통'  창 없는 신원 증명서가 안 오는 경우 흉내(10초 뒤 「확인필요」 화면 — 사파리·쉬는 시간). '늦게' = 12초 뒤에 온다(구글 띠를 늦게 누름)
 //   __창구에간것     창구로 보낸 본문들 — 기록용 출입증(FAKE)이 섞이지 않는지 본다
 //   새 사람 시험: 주소 끝에 ?새사람 — 기록 시트가 없는 사람으로 시작한다 (?새사람&승인=없음 처럼 함께 쓴다)
+//   로그인 시험: ?로그인전 — 로그인이 안 된 상태로 시작한다. ?로그인전&계정=tester@example.com — 쓰던 기기에서 로그인만 풀린 상태
 (function () {
   const 오늘 = 자정(new Date());
   const 날 = n => 날짜글(하루뒤(오늘, n));
@@ -105,7 +106,10 @@
     }
     return 응답({ error: '가짜 구글이 모르는 요청: ' + url }, 404);
   };
-  localStorage.setItem('pronote_token', JSON.stringify({ t: 'FAKE', 만료: Date.now() + 3600e3 }));
+  // ?로그인전 이면 로그인 단추부터 시작한다 · ?계정=주소 를 함께 쓰면 전에 쓰던 기기에서 출입증만 끝난 경우
+  if (주소값.has('로그인전')) localStorage.removeItem('pronote_token');
+  else localStorage.setItem('pronote_token', JSON.stringify({ t: 'FAKE', 만료: Date.now() + 3600e3 }));
+  if (주소값.get('계정')) localStorage.setItem('pronote_계정', 주소값.get('계정'));
   // 기록용 출입증은 위에서 미리 넣어 둔다. 회원 확인용 신분증은 요청하면 잠시 뒤 준다
   //  · 창 없이: 신원 증명서(FAKE_ID) — __신분증으로 안 오거나 늦게 오게 할 수 있다
   //  · 단추를 눌렀을 때: 이메일 출입증(FAKE_EMAIL)
