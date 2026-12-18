@@ -95,7 +95,7 @@ function 요청(신분증, 이름) {
     if (줄찾기(m, 나.이메일) >= 0) return { 결과: '이미', 이메일: 나.이메일 };
     const 줄 = new Array(m.값[0].length).fill('');
     줄[m.칸['이메일']] = 나.이메일; 줄[m.칸['이름']] = 이름; 줄[m.칸['상태']] = '대기';
-    줄[m.칸['추가일']] = 오늘(); 줄[m.칸['마지막 접속일']] = 오늘(); 줄[m.칸['비고']] = '앱에서 요청';
+    줄[m.칸['추가일']] = 지금(); 줄[m.칸['마지막 접속일']] = 오늘(); 줄[m.칸['비고']] = '앱에서 요청';
     m.탭.appendRow(줄);
   } finally {
     잠금.releaseLock();
@@ -104,6 +104,11 @@ function 요청(신분증, 이름) {
     '프로 노트 승인 요청 — ' + 나.이메일 + (이름 ? ' (' + 이름 + ')' : ''),
     '운영 시트 「승인 명단」에서 상태를 「활동」으로 바꾸면 승인됩니다.\n' + SpreadsheetApp.getActive().getUrl());
   return { 결과: '요청됨', 이메일: 나.이메일 };
+}
+
+// 승인 요청이 들어온 때 — 날짜와 시각
+function 지금() {
+  return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
 }
 
 function 오늘() {
