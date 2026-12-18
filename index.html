@@ -1819,6 +1819,55 @@
   }
   const 평가요약 = 항목들 => { const 셈 = {}; 항목들.forEach(h => { const k = 기호(h.평가); 셈[k] = (셈[k] || 0) + 1; }); return Object.keys(셈).map(k => k + 셈[k]).join(' '); };
 
+  // ── 회고 ── 「회고」를 누르면 그 영역의 모든 항목 아래에 평가 메모 칸이 열리고, 단추 하나로 한꺼번에 저장한다.
+  // 간단히 쓰는 사람은 안 누르면 된다 — 모든 기간에 둔다 (사용자, 2026-12-19 — 8k.64)
+  const 회고중 = new Set();   // '단위:기간:영역ID'
+  const 회고열쇠 = 영역 => 보기.단위 + ':' + 보기.기간 + ':' + 영역.id;
+  const 메모열쇠 = h => '메모:' + h.id;   // 안쓴글에 두는 열쇠 — ○△✕를 눌러 다시 그려도 쓰던 글이 남는다
+  function 회고단추(영역, 항목들) {
+    const 열쇠 = 회고열쇠(영역), 열림 = 회고중.has(열쇠);
+    const b = 요소('button','순서단추', 열림 ? '회고 닫기' : '회고');
+    b.addEventListener('click', () => {
+      if (!고치기닫기(true)) return;
+      if (열림) {
+        if (항목들.some(h => 안쓴글.has(메모열쇠(h))) && !confirm('저장하지 않은 평가 메모가 있습니다. 저장하지 않고 닫을까요?')) return;
+        항목들.forEach(h => 안쓴글.delete(메모열쇠(h)));
+        회고중.delete(열쇠);
+      } else 회고중.add(열쇠);
+      화면그리기();
+    });
+    return b;
+  }
+  function 회고메모칸(h) {
+    const ta = 요소('textarea'); ta.placeholder = '평가 메모 (선택)'; ta.setAttribute('aria-label', 제목만(h.계획) + ' 평가 메모');
+    ta.rows = 1; ta.style.marginTop = '8px'; ta.style.minHeight = '44px'; 글머리(ta);
+    ta.value = 안쓴글.has(메모열쇠(h)) ? 안쓴글.get(메모열쇠(h)) : h.평가메모 || '';
+    const 높이 = () => { ta.style.height = 'auto'; ta.style.height = Math.max(44, ta.scrollHeight + 2) + 'px'; };
+    ta.addEventListener('input', () => {
+      ta.value !== (h.평가메모 || '') ? 안쓴글.set(메모열쇠(h), ta.value) : 안쓴글.delete(메모열쇠(h));
+      높이(); ta.dispatchEvent(new CustomEvent('메모바뀜', { bubbles: true }));
+    });
+    setTimeout(높이, 0);
+    return ta;
+  }
+  function 회고저장줄(항목들, card) {
+    const 줄 = 요소('div','저장줄'), b = 요소('button','작은단추','평가 메모 저장');
+    const 바뀐것 = () => 항목들.filter(h => 안쓴글.has(메모열쇠(h)));
+    const 살피기 = () => { b.disabled = !바뀐것().length; };
+    살피기(); card.addEventListener('메모바뀜', 살피기);
+    b.addEventListener('click', () => {
+      const 쓸것 = 바뀐것().map(h => ({ h, 글: 안쓴글.get(메모열쇠(h)).trim() }));
+      if (!쓸것.length) return;
+      쓸것.forEach(({ h, 글 }) => { h.평가메모 = 글; 안쓴글.delete(메모열쇠(h)); });
+      화면그리기();
+      // 합칠 열쇠를 안 준다 — 저장할 때마다 바뀐 항목이 달라서, 앞의 쓰기를 버리면 그 메모가 사라진다
+      저장하기(() => 고치기('계획항목', 쓸것.map(({ h, 글 }) => ({ 찾기:(행, v) => v(행,'항목ID') === h.id, 바꿀것:{ '평가메모':글, '수정시각':지금() } }))),
+        () => { 쓸것.forEach(({ h, 글 }) => 안쓴글.set(메모열쇠(h), 글)); });   // 실패하면 적은 글을 칸에 되돌린다
+    });
+    줄.appendChild(b);
+    return 줄;
+  }
+
   function 영역카드(영역, 자료, 보기) {
     const card = 요소('div','card');
     const 항목들 = 자료.항목들.filter(h => h.영역ID === 영역.id);
@@ -1838,11 +1887,15 @@
     // 달성률은 평가한 항목들 바로 위 — 무엇의 달성률인지 바로 보이게 (사용자, 2026-10-14)
     const 률 = 달성률(항목들);
     if (률 != null) 제목줄.appendChild(요소('span','달성률 제목달성률', '달성률 ' + 률 + '%'));
-    if (항목들.length > 1 || (순서중)) {
+    const 회고 = 회고중.has(회고열쇠(영역)) && !순서중 && 항목들.length > 0;
+    const 제목단추들 = 요소('div'); 제목단추들.style.cssText = 'display:flex;gap:6px';
+    if (항목들.length && !순서중) 제목단추들.appendChild(회고단추(영역, 항목들));
+    if ((항목들.length > 1 || (순서중)) && !회고) {
       const 순서단추 = 요소('button','순서단추', 순서중 ? '완료' : '순서 변경');
       순서단추.addEventListener('click', () => { 순서중 ? 순서모드.delete(영역.id) : 순서모드.add(영역.id); 화면그리기(); });
-      제목줄.appendChild(순서단추);
+      제목단추들.appendChild(순서단추);
     }
+    if (제목단추들.childNodes.length) 제목줄.appendChild(제목단추들);
     card.appendChild(제목줄);
     // 주제 없는 항목은 제목 없이 맨 위 (8h.15). 그 아래 주제 묶음, 맨 아래 입력칸
     const 덩어리들 = [];   // 화면에 보이는 차례대로의 항목 묶음들 — 순서를 바꾸면 이 차례로 1, 2, 3… 다시 매긴다
@@ -1871,7 +1924,8 @@
     });
     if (순서중 && 보이는목록주제.length > 1) card.appendChild(요소('div','안내글',
       '주제 순서는 ' + (구분 === '목표·실행' ? '핵심 목표·실행 초점의 모든 기간' : '이 영역의 모든 기간') + '에 함께 적용됩니다.'));
-    card.appendChild(추가줄(영역));
+    if (회고) card.appendChild(회고저장줄(항목들, card));
+    if (!회고 || 안쓴글.has('추가:' + 영역.id)) card.appendChild(추가줄(영역));   // 회고할 때는 새 항목 칸을 걷는다 — 쓰다 만 글이 있으면 둔다
 
     // 피드백 — 항목이 있거나 이미 쓴 글이 있을 때만 펼친다 (처음 켠 사람의 화면을 가볍게)
     const 쓴글 = 자료.피드백[영역.id] || '';
@@ -2209,7 +2263,8 @@
     줄.append(글, 평가들);
     li.appendChild(줄);
     상세펼침(h, li, 글);
-    if (h.평가메모) li.appendChild(펼침글(h.평가메모, '평가메모'));   // 항목 아래 작은 글씨, 길면 첫 줄만 (8k.6 → 8k.12)
+    if (회고중.has(회고열쇠(영역))) li.appendChild(회고메모칸(h));
+    else if (h.평가메모) li.appendChild(펼침글(h.평가메모, '평가메모'));   // 항목 아래 작은 글씨, 길면 첫 줄만 (8k.6 → 8k.12)
     // 체질 초점은 이어서 고쳐 가는 습관이라 쪼갤 신호가 아니다 — 쪼개기 알림을 안 띄운다 (사용자, 2026-10-17)
     if (못한수 >= 3 && 영역.id !== 'base_constitution') li.appendChild(요소('div','쪼개기',(못한수 === 3 ? '세 번' : 못한수 + '번') + ' 연속 못 했습니다. 더 작고 쉬운 단위로 쪼개보세요.'));
     return li;
@@ -2254,7 +2309,7 @@
     // 여러 줄로 길게 쓸 수 있다 — 다른 화면에서는 첫 줄만 보인다 (8k.12)
     const 메모칸 = 요소('textarea');
     if (메모칸) {
-      메모칸.value = h.평가메모 || ''; 메모칸.placeholder = '이 항목을 돌아보며. 길게 써도 다른 화면엔 첫 줄만';
+      메모칸.value = 안쓴글.has(메모열쇠(h)) ? 안쓴글.get(메모열쇠(h)) : h.평가메모 || ''; 메모칸.placeholder = '이 항목을 돌아보며. 길게 써도 다른 화면엔 첫 줄만';
       const 높이 = () => { 메모칸.style.height = 'auto'; 메모칸.style.height = Math.max(56, 메모칸.scrollHeight + 2) + 'px'; };
       메모칸.addEventListener('input', 높이); setTimeout(높이, 0);
     }
@@ -2282,7 +2337,7 @@
       const 옛글 = h.계획;
       h.계획 = 글;
       if (고르개.바뀌었나()) { h.주제ID = z ? z.id : ''; h.주제사본 = z ? z.이름 : ''; }
-      if (메모칸) { h.평가메모 = 메모칸.value.trim(); if (평가줄) h.평가 = 고른평가; }
+      if (메모칸) { 안쓴글.delete(메모열쇠(h)); h.평가메모 = 메모칸.value.trim(); if (평가줄) h.평가 = 고른평가; }
       열린고치기 = null;
       화면그리기();
       const 값 = { '계획':글, '주제ID':h.주제ID, '주제':h.주제사본, '수정시각':지금() };
@@ -2297,7 +2352,7 @@
     // 행을 진짜 지우지 않고 「삭제」 표시만 한다 (설계 5-6)
     지우기.addEventListener('click', () => {
       if (!confirm('이 항목을 지울까요?')) return;
-      열린고치기 = null;
+      열린고치기 = null; 안쓴글.delete(메모열쇠(h));
       자료.항목들 = 자료.항목들.filter(x => x !== h); 화면그리기();
       저장하기(() => 행찾아쓰기('계획항목', (행, v) => v(행,'항목ID') === h.id, { '삭제됨':'삭제', '수정시각':지금() }));
     });
@@ -2311,12 +2366,23 @@
     // 일간·주간: 제목 한 칸 + 주제, 평가는 항목 줄의 ○△✕ 그대로
     // 주제는 계획 구역 맨 위 — 무엇에 관한 항목인지 먼저 보이게 (사용자, 2026-10-11)
     if (상세칸) li.appendChild(요소('div','구역이름','계획'));
-    li.appendChild(고르개.틀);
+    // 주제는 한 줄로 접어 둔다 — 고칠 때마다 주제 칩이 다 나오면 정작 쓸 칸이 밀린다 (사용자, 2026-12-19 — 8k.65)
+    const 주제줄 = 요소('div'); 주제줄.style.cssText = 'display:flex;align-items:center;gap:8px;margin:2px 0 6px';
+    const 주제말 = 요소('span','칸이름','주제'); 주제말.style.margin = '0';
+    const 지금주제 = h.주제ID ? 자료.주제맵.get(h.주제ID) : null;
+    const 주제칩 = 요소('span','칩');
+    if (지금주제) { const 점 = 요소('span','점'); 점.style.background = 주제색(지금주제); 주제칩.appendChild(점); }
+    주제칩.appendChild(document.createTextNode(h.주제ID ? (지금주제 || {}).이름 || h.주제사본 : '없음'));
+    const 바꾸기 = 요소('button','더보기', h.주제ID ? '바꾸기 ▸' : '고르기 ▸');
+    바꾸기.style.cssText = 'margin-left:auto;padding:8px 0 8px 12px';
+    바꾸기.addEventListener('click', () => 주제줄.replaceWith(고르개.틀));
+    주제줄.append(주제말, 주제칩, 바꾸기);
+    li.appendChild(주제줄);
     if (상세칸) { li.appendChild(요소('div','칸이름','상세 (선택)')); li.appendChild(상세칸); 글머리(상세칸); }
     if (메모칸) {   // 여러 줄이라 엔터는 줄바꿈 — 저장은 단추로
       if (평가줄) li.appendChild(요소('div','구역이름 평가구역','평가'));
       if (평가줄) li.appendChild(평가줄);
-      li.appendChild(요소('div','칸이름','평가메모 (선택)'));
+      li.appendChild(요소('div','칸이름','평가 메모 (선택)'));
       li.appendChild(메모칸); 글머리(메모칸);
     }
     줄.classList.add('고치기단추줄');
