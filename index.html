@@ -1197,15 +1197,11 @@
 
   // ── 상단 고정바 ── 날짜 칸이 위로 사라지면 나타나, 보고 있는 기간과 지금 화면 맨 위에 걸친 영역 이름을 보인다 (사용자, 2026-10-17)
   const 고정바 = document.getElementById('고정바');
-  // 설정·로드맵에서는 내려도 돌아갈 길이 보이게 — 누르면 닫고 회고 화면으로 (사용자, 2026-12-19 — 8k.69)
-  고정바.addEventListener('click', () => {
-    if (화면종류 === '설정') 설정닫기();
-    else if (화면종류 === '로드맵') 로드맵닫기();
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
+  고정바.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  // 설정·로드맵은 제목과 ✕가 든 줄이 위에 그대로 붙어 있다 — 내려도 ✕로 돌아간다 (사용자, 2026-12-19 — 8k.70)
+  const 머리붙이기 = 머리 => { Object.assign(머리.style, { position: 'sticky', top: '0', zIndex: '4', background: 'var(--bg)', paddingBottom: '8px' }); };
   function 고정바살피기() {
-    const 회고화면 = 화면종류 === '회고';
-    const 날짜칸 = 막힘 ? null : 화면.querySelector(회고화면 ? '.날짜줄' : '.설정머리');
+    const 날짜칸 = 화면종류 === '회고' && !막힘 ? 화면.querySelector('.날짜줄') : null;
     if (!날짜칸 || !보기 || 날짜칸.getBoundingClientRect().bottom > 0) { 고정바.style.display = 'none'; return; }
     let 지금영역 = '';
     화면.querySelectorAll(':scope > .card').forEach(c => {
@@ -1213,10 +1209,9 @@
       if (이름 && c.getBoundingClientRect().top <= 40) 지금영역 = 이름.textContent;
     });
     고정바.innerHTML = '';
-    고정바.append(요소('b', null, 회고화면 ? 보기.제목 : 화면종류));
+    고정바.append(요소('b', null, 보기.제목));
     if (지금영역) 고정바.append(요소('span', null, '·'), 요소('span', '영역', 지금영역));
-    고정바.append(요소('span', '위로', 회고화면 ? '▲ 맨 위' : '✕ 돌아가기'));
-    고정바.setAttribute('aria-label', 회고화면 ? '맨 위로' : 화면종류 + ' 닫고 돌아가기');
+    고정바.append(요소('span', '위로', '▲ 맨 위'));
     고정바.style.display = '';
   }
   window.addEventListener('scroll', 고정바살피기, { passive: true });
@@ -1861,8 +1856,8 @@
   }
   function 회고칸들(h) {
     const 틀 = 요소('div');
-    틀.append(요소('div','칸이름','상세 (선택)'), 회고글칸(h, '상세칸', '상세', 상세열쇠(h), 상세만(h.계획), '세부 계획·방법을 자유롭게'),
-      요소('div','칸이름','평가 메모 (선택)'), 회고글칸(h, '메모칸', '평가 메모', 메모열쇠(h), h.평가메모 || '', '이 항목을 돌아보며'));
+    틀.append(요소('div','칸이름','상세'), 회고글칸(h, '상세칸', '상세', 상세열쇠(h), 상세만(h.계획), '세부 계획·방법을 자유롭게'),
+      요소('div','칸이름','평가 메모'), 회고글칸(h, '메모칸', '평가 메모', 메모열쇠(h), h.평가메모 || '', '이 항목을 돌아보며'));
     return 틀;
   }
   function 회고글칸(h, cls, 이름, 열쇠, 원래, 안내) {
@@ -2411,11 +2406,11 @@
     바꾸기.addEventListener('click', () => 주제줄.replaceWith(고르개.틀));
     주제줄.append(주제말, 주제칩, 바꾸기);
     li.appendChild(주제줄);
-    if (상세칸) { li.appendChild(요소('div','칸이름','상세 (선택)')); li.appendChild(상세칸); 글머리(상세칸); }
+    if (상세칸) { li.appendChild(요소('div','칸이름','상세')); li.appendChild(상세칸); 글머리(상세칸); }
     if (메모칸) {   // 여러 줄이라 엔터는 줄바꿈 — 저장은 단추로
       if (평가줄) li.appendChild(요소('div','구역이름 평가구역','평가'));
       if (평가줄) li.appendChild(평가줄);
-      li.appendChild(요소('div','칸이름','평가 메모 (선택)'));
+      li.appendChild(요소('div','칸이름','평가 메모'));
       li.appendChild(메모칸); 글머리(메모칸);
     }
     줄.classList.add('고치기단추줄');
@@ -2455,7 +2450,7 @@
     틀.append(제목, 칩줄);
     const 줄 = 요소('div','입력줄');
     const 새칸 = 요소('input'); 새칸.type = 'text'; 새칸.maxLength = 40; 새칸.placeholder = '+ 새 주제';
-    const 고르기 = 요소('button','옅은단추','고르기');
+    const 고르기 = 요소('button','옅은단추','추가');   // 새 주제를 더해 고른다 — 시트에는 「저장」 때 쓴다
     줄.append(새칸, 고르기);
     틀.appendChild(줄);
     const 제안칸 = 요소('div');
@@ -2624,6 +2619,7 @@
   function 로드맵그리기() {
     const 연 = 로드맵연, 줄 = 자료.로드맵.get(연) || {}, 지난줄 = 자료.로드맵.get(연 - 1) || {};
     const 머리 = 요소('div','설정머리');
+    머리붙이기(머리);
     머리.appendChild(요소('h2', null, '로드맵'));
     const 닫기 = 요소('button','닫기단추','✕'); 닫기.setAttribute('aria-label','로드맵 닫기');
     닫기.addEventListener('click', 로드맵닫기);
@@ -2686,6 +2682,7 @@
 
   function 설정그리기() {
     const 머리 = 요소('div','설정머리');
+    머리붙이기(머리);
     머리.appendChild(요소('h2', null, '설정'));
     const 닫기 = 요소('button','닫기단추','✕'); 닫기.setAttribute('aria-label','설정 닫기');
     닫기.addEventListener('click', 설정닫기);
