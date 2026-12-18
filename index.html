@@ -2512,10 +2512,7 @@
     const 날줄 = 요소('div','날짜줄');
     const 넘김 = (글, 이름표, d) => { const b = 요소('button','넘김', 글); b.setAttribute('aria-label', 이름표);
       b.addEventListener('click', () => { if (!넘겨도되나()) return; 로드맵연 = 연 + d; 생년고치는중 = false; 화면그리기(); }); return b; };
-    const 차이 = 연 - 분기찾기(자정(new Date())).연;
-    const 가운데 = 요소('div','날짜', 연 + '년 로드맵');
-    const 꼬리 = { '-1':'지난해', '0':'올해', '1':'내년' }[String(차이)];
-    if (꼬리) 가운데.appendChild(요소('small', null, 꼬리));
+    const 가운데 = 요소('div','날짜', 연 + '년 로드맵');   // 「올해·내년」은 안 붙인다 — 연간 탭과 같게 (8k.56)
     날줄.append(넘김('◀','지난 해 로드맵', -1), 가운데, 넘김('▶','다음 해 로드맵', 1));
     해카드.append(날줄, 생년줄(연));
     화면.appendChild(해카드);
