@@ -1902,10 +1902,17 @@
     const 칩줄 = 요소('div','칩줄 추가주제');
     const 칩그리기 = () => {
       칩줄.innerHTML = '';
+      // 지금 어느 주제로 쓰는지 입력칸에도 보인다 — 테두리가 고른 주제 색, 빈 칸 글에 주제 이름 (사용자, 2026-12-18)
+      const 고른 = 목록주제.find(x => x.id === 추가주제.get(영역.id));
+      inp.style.borderColor = 고른 ? 주제색(고른) : '';
+      inp.style.boxShadow = 고른 ? '0 0 0 1px ' + 주제색(고른) : '';
+      inp.style.outline = 고른 ? 'none' : '';   // 브라우저의 초점 테두리가 주제 색을 덮지 않게
+      inp.placeholder = (고른 ? '「' + 고른.이름 + '」 ' : '') + 보기.안내;
       목록주제.forEach(x => {
         const b = 요소('button', '칩' + (추가주제.get(영역.id) === x.id ? ' 골라짐' : ''));
         const 점 = 요소('span','점'); 점.style.background = 주제색(x);
         b.append(점, document.createTextNode(x.이름));
+        if (x === 고른) b.style.borderColor = 주제색(x);
         b.addEventListener('mousedown', ev => ev.preventDefault());   // 눌러도 입력칸 초점이 안 빠지게
         b.addEventListener('click', () => {
           추가주제.get(영역.id) === x.id ? 추가주제.delete(영역.id) : 추가주제.set(영역.id, x.id);
