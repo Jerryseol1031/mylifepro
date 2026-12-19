@@ -18,7 +18,17 @@ k.click();await w(4000);ok('「분기 화면 ›」 이동',/분기/.test(docume
 ok('단추 안 단추 없음',!document.querySelector('button button'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='연간').click();await 기다(()=>/로드맵/.test(document.querySelector('#화면 .참고제목')?.textContent));await w(500);
 ok('연간은 핵심 목표만(적은 기록은 시트에 그대로)',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 실행 글/.test(화면글())&&__탭['계획항목'].some(r=>r[0]==='yr1'));
-document.querySelector('#로드맵단추').click();const a=await 기다(()=>document.querySelector('.로드맵칸 textarea'));await w(500);a.value='시험 가치';a.dispatchEvent(new Event('input',{bubbles:true}));[...a.closest('.로드맵칸').querySelectorAll('button')].find(b=>b.textContent.trim()==='저장').click();await w(16000);
-document.querySelectorAll('.날짜줄 .넘김')[1].click();const p=await 기다(()=>document.querySelector('.로드맵칸 .참고'),80);ok('다음 해 로드맵에 지난 해 칸',!!p);if(p){p.querySelector('.참고머리').click();ok('펴면 글 보임·폭',/시험 가치/.test(p.querySelector('.참고몸').textContent)&&p.querySelector('.참고몸').offsetHeight>0&&document.documentElement.scrollWidth<=innerWidth);p.scrollIntoView({block:'center'})}
+[...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='일간').click();await 기다(()=>줄('전날'));await w(500);
+const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textContent===t),쓰기=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},바닥=()=>document.querySelector('.바닥줄'),붙음=()=>{const q=바닥().getBoundingClientRect();return q.top>=0&&Math.abs(q.bottom-innerHeight)<2};
+단('전체 회고').click();await w(200);document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 저장·닫기가 화면 아래에 붙음',붙음()&&단('회고 저장').disabled);
+쓰기(document.querySelector('.메모칸'),'시험 메모');쓰기(바닥().closest('.card').querySelector('[data-자리^="피드백"] textarea'),'시험 총평');단('회고 저장').click();await w(12000);
+ok('회고 저장 한 번에 메모와 피드백',__탭['계획항목'].some(r=>r[9]==='시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
+바닥().lastChild.previousSibling.click();await w(200);ok('아래 닫기로 닫힘',!바닥()&&/피드백 및 총평/.test(화면글()));
+document.querySelector('#로드맵단추').click();const a=await 기다(()=>document.querySelector('.로드맵칸 textarea'));await w(500);a.value='시험 가치';a.dispatchEvent(new Event('input',{bubbles:true}));const 칸=n=>document.querySelector('[data-자리="로드맵:'+n+'"]'),넘=i=>document.querySelectorAll('.설정머리 .넘김')[i].click(),위=n=>Math.round(칸(n).getBoundingClientRect().top);
+쓰기(칸('비전').querySelector('textarea'),'시험 비전\n둘째 줄\n셋째 줄\n넷째 줄\n다섯째 줄');칸('미션').scrollIntoView({block:'center'});await w(200);const 전=위('미션');넘(1);await w(200);
+ok('해를 넘겨도 보던 항목이 그 자리 '+전+'→'+위('미션'),Math.abs(위('미션')-전)<=1&&붙음()&&document.querySelector('.설정머리').getBoundingClientRect().top===0);
+쓰기(칸('미션').querySelector('textarea'),'다음 해 미션');바닥().lastChild.click();await w(16000);
+const 해=document.querySelector('.설정머리 .날짜').textContent.slice(0,4),줄들=__탭['로드맵'].map(r=>r.join('|'));
+ok('저장 한 번에 두 해의 세 칸',줄들.some(s=>s.startsWith(해-1)&&/시험 가치/.test(s)&&/시험 비전/.test(s))&&줄들.some(s=>s.startsWith(해)&&/다음 해 미션/.test(s))&&__탭['로드맵'].filter(r=>r[0]===해).length===1&&바닥().lastChild.disabled);const p=await 기다(()=>document.querySelector('.로드맵칸 .참고'),80);ok('다음 해 로드맵에 지난 해 칸',!!p);if(p){p.querySelector('.참고머리').click();ok('펴면 글 보임·폭',/시험 가치/.test(p.querySelector('.참고몸').textContent)&&p.querySelector('.참고몸').offsetHeight>0&&document.documentElement.scrollWidth<=innerWidth);p.scrollIntoView({block:'center'})}
 }catch(e){out.push('오류 '+e.message)}
 const d=document.createElement('pre');d.id='결과';d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#000;color:#0f0;font:11px monospace;z-index:99;white-space:pre-wrap;margin:0';d.textContent=out.join('\n')+'\n끝';document.body.append(d)})();

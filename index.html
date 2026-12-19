@@ -1313,6 +1313,27 @@
     화면채우기(); 높이풀기();
     if (window.scrollY !== 자리) window.scrollTo(0, 자리);
   }
+  // 보던 것([data-자리])을 화면의 같은 높이에 두고 다시 그린다 — 로드맵에서 해를 넘기거나 회고를 닫아 위아래 길이가 달라져도 보던 항목이 그대로 있게 (사용자, 2026-12-19 — 8k.85)
+  function 자리지켜그리기() {
+    const 눈 = window.innerHeight * .4, 위끝 = 70;
+    const 거리 = e => { const q = e.getBoundingClientRect(); return q.top > 눈 ? q.top - 눈 : q.bottom < 눈 ? 눈 - q.bottom : 0; };
+    const 본것 = [...화면.querySelectorAll('[data-자리]')].sort((a, b) => 거리(a) - 거리(b))[0];
+    const 이름 = 본것 && 본것.dataset.자리, 전 = 본것 && 본것.getBoundingClientRect().top;
+    화면그리기();
+    const 새것 = 이름 && [...화면.querySelectorAll('[data-자리]')].find(e => e.dataset.자리 === 이름);
+    if (!새것) return;
+    const q = 새것.getBoundingClientRect(), 갈곳 = 전 + q.height < 위끝 + 40 ? 위끝 : 전;   // 짧아져서 위로 다 숨으면 제목부터 보이게
+    window.scrollBy(0, q.top - 갈곳);
+  }
+  // 화면 아래에 붙는 저장 줄 — 담긴 덩어리를 보는 동안만 따라온다 (사용자, 2026-12-19 — 8k.85 · 8k.86)
+  function 바닥줄(...것들) {
+    const 줄 = 요소('div','바닥줄');
+    줄.style.cssText = 'position:sticky;bottom:0;z-index:3;display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;' +
+      'padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)';
+    줄.append(...것들);
+    return 줄;
+  }
+  document.documentElement.style.scrollPaddingBottom = '70px';   // 글을 쓰는 자리가 바닥줄 뒤로 숨지 않게
   function 화면채우기() {
     화면.innerHTML = '';
     setTimeout(고정바살피기, 0);
@@ -1946,14 +1967,17 @@
     const b = 요소('button','순서단추', 열림 ? '회고 닫기' : '전체 회고');
     b.addEventListener('click', () => {
       if (!고치기닫기(true)) return;
-      if (열림) {
-        if (항목들.some(쓰던글) && !confirm('저장하지 않은 글이 있습니다. 저장하지 않고 닫을까요?')) return;
-        항목들.forEach(쓰던글버리기);
-        회고중.delete(열쇠);
-      } else 회고중.add(열쇠);
+      if (열림) { 회고닫기(영역, 항목들); return; }
+      회고중.add(열쇠);
       화면그리기();
     });
     return b;
+  }
+  function 회고닫기(영역, 항목들) {   // 쓰던 피드백은 칸이 그대로 남으므로 묻지 않는다
+    if (항목들.some(쓰던글) && !confirm('저장하지 않은 글이 있습니다. 저장하지 않고 닫을까요?')) return;
+    항목들.forEach(쓰던글버리기);
+    회고중.delete(회고열쇠(영역));
+    자리지켜그리기();
   }
   function 회고칸들(h) {
     const 틀 = 요소('div');
@@ -1968,20 +1992,23 @@
     const 높이 = () => 칸높이(ta, 44);
     ta.addEventListener('input', () => {
       ta.value !== 원래 ? 안쓴글.set(열쇠, ta.value) : 안쓴글.delete(열쇠);
-      높이(); ta.dispatchEvent(new CustomEvent('회고글바뀜', { bubbles: true }));
+      높이(); ta.dispatchEvent(new CustomEvent('쓴글바뀜', { bubbles: true }));
     });
     높이예약(높이);
     return ta;
   }
-  function 회고저장줄(항목들, card) {
-    const 줄 = 요소('div','저장줄'), b = 요소('button','작은단추','회고 저장');
+  // 저장과 닫기는 화면 아래에 붙어 따라온다. 피드백까지 한 번에 저장한다 (사용자, 2026-12-19 — 8k.86)
+  function 회고저장줄(영역, 항목들, card, 피드백저장) {
+    const b = 요소('button','작은단추','회고 저장'), 닫기 = 요소('button','옅은단추','회고 닫기');
     const 바뀐것 = () => 항목들.filter(쓰던글);
-    const 살피기 = () => { b.disabled = !바뀐것().length; };
-    살피기(); card.addEventListener('회고글바뀜', 살피기);
+    const 살피기 = () => { b.disabled = !바뀐것().length && !안쓴글.has(영역.id); };
+    살피기(); card.addEventListener('쓴글바뀜', 살피기);
+    닫기.addEventListener('click', () => 회고닫기(영역, 항목들));
     b.addEventListener('click', () => {
+      if (안쓴글.has(영역.id)) 글저장(영역.id, 안쓴글.get(영역.id).trim(), 피드백저장);
       // 바뀐 칸만 쓴다. 상세는 시트에서 「계획」 칸의 둘째 줄부터라 제목과 합쳐 쓴다 (8k.13)
       const 쓸것 = 바뀐것().map(h => ({ h, 메모: 안쓴글.get(메모열쇠(h)), 상세: 안쓴글.get(상세열쇠(h)), 값: { '수정시각': 지금() } }));
-      if (!쓸것.length) return;
+      if (!쓸것.length) { 화면그리기(); return; }
       쓸것.forEach(({ h, 메모, 상세, 값 }) => {
         if (메모 != null) 값['평가메모'] = h.평가메모 = 메모.trim();
         if (상세 != null) 값['계획'] = h.계획 = 제목만(h.계획) + (상세.trim() ? '\n' + 상세.trim() : '');
@@ -1992,8 +2019,7 @@
       저장하기(() => 고치기('계획항목', 쓸것.map(({ h, 값 }) => ({ 찾기:(행, v) => v(행,'항목ID') === h.id, 바꿀것:값 }))),
         () => { 쓸것.forEach(({ h, 메모, 상세 }) => { if (메모 != null) 안쓴글.set(메모열쇠(h), 메모); if (상세 != null) 안쓴글.set(상세열쇠(h), 상세); }); });   // 실패하면 적은 글을 칸에 되돌린다
     });
-    줄.appendChild(b);
-    return 줄;
+    return 바닥줄(닫기, b);
   }
 
   function 영역카드(영역, 자료, 보기) {
@@ -2055,26 +2081,28 @@
     });
     if (순서중 && 보이는목록주제.length > 1) card.appendChild(요소('div','안내글',
       '주제 순서는 ' + (구분 === '목표·실행' ? '핵심 목표·실행 초점의 모든 기간' : '이 영역의 모든 기간') + '에 함께 적용됩니다.'));
-    if (회고) card.appendChild(회고저장줄(항목들, card));
     if (!회고 || 안쓴글.has('추가:' + 영역.id)) card.appendChild(추가줄(영역));   // 회고할 때는 새 항목 칸을 걷는다 — 쓰다 만 글이 있으면 둔다
 
     // 피드백 — 항목이 있거나 이미 쓴 글이 있을 때만 펼친다 (처음 켠 사람의 화면을 가볍게)
     const 쓴글 = 자료.피드백[영역.id] || '';
     const 단 = 보기.단위, 간 = 보기.기간;
-    const 칸 = 글칸(영역.id, 영역.이름 + ' 피드백', 쓴글, '무엇이 잘 됐고 무엇이 막혔나', 글 => {
+    const 피드백저장 = 글 => {
       자료.피드백[영역.id] = 글;
       return () => 행찾아쓰기('피드백',
         (행, 값) => 값(행,'기간 단위')===단 && 값(행,'기간')===간 && 값(행,'영역ID')===영역.id && !값(행,'삭제됨'),
         { '피드백':글, '수정시각':지금() },
         () => ({ '피드백ID':새번호표('fb_'), '기간 단위':단, '기간':간, '영역ID':영역.id, '영역':영역.이름,
                  '피드백':글, '수정시각':지금() }));
-    });
+    };
+    const 칸 = 글칸(영역.id, 영역.이름 + ' 피드백 및 총평', 쓴글, '무엇이 잘 됐고 무엇이 막혔나', 피드백저장, 회고);   // 이름은 사용자 (2026-12-19 — 8k.87)
+    칸.dataset.자리 = '피드백:' + 영역.id;
     if (항목들.length || 쓴글 || 안쓴글.has(영역.id)) card.appendChild(칸);
     else {
-      const 열기 = 요소('button','글자단추', 영역.이름 + ' 피드백 쓰기');
+      const 열기 = 요소('button','글자단추', 영역.이름 + ' 피드백 및 총평 쓰기');
       열기.addEventListener('click', () => { 열기.replaceWith(칸); 칸.querySelector('textarea').focus(); });
       card.appendChild(열기);
     }
+    if (회고) card.appendChild(회고저장줄(영역, 항목들, card, 피드백저장));   // 맨 끝에 — 피드백까지 쓰는 동안 따라온다
     return card;
   }
 
@@ -2359,7 +2387,7 @@
   }
 
   function 항목줄(h, 영역, 옮김) {
-    const li = 요소('li');
+    const li = 요소('li'); li.dataset.자리 = '항목:' + h.id;
     const 줄 = 요소('div','항목줄');
     const 글 = 요소('div','항목글', 제목만(h.계획));
     // ✕가 이어진 횟수 — 이번에 ○·△를 누르면 끊긴 것이라 안 보인다 (8k.45)
@@ -2645,7 +2673,8 @@
 
   // 여러 줄 글 칸. 고치면 저장 단추가 살아나고, 저장하면 다시 흐려진다.
   // 저장함수는 화면 자료를 고친 뒤, 시트에 쓸 일을 돌려준다
-  function 글칸(열쇠, 제목, 쓴글, 안내, 저장함수) {
+  // 바닥줄이 저장을 맡는 화면(로드맵 · 전체 회고)에서는 칸마다의 저장 단추를 안 둔다
+  function 글칸(열쇠, 제목, 쓴글, 안내, 저장함수, 단추없이) {
     const 틀 = 요소('div');
     if (제목) 틀.appendChild(요소('div','칸제목', 제목));
     const ta = 요소('textarea'); ta.placeholder = 안내; 글머리(ta);
@@ -2658,27 +2687,34 @@
       if (바뀜) 안쓴글.set(열쇠, ta.value); else 안쓴글.delete(열쇠);
     };
     살피기();
-    ta.addEventListener('input', 살피기);
+    ta.addEventListener('input', () => { 살피기(); ta.dispatchEvent(new CustomEvent('쓴글바뀜', { bubbles: true })); });
     // 글 길이만큼 칸이 늘어난다 — 길게 써도 스크롤 없이 다 보이게
     const 높이 = () => 칸높이(ta, 56);
     ta.addEventListener('input', 높이); 높이예약(높이);
-    btn.addEventListener('click', () => {
-      const 글 = ta.value.trim();
-      const 쓸일 = 저장함수(글);
-      안쓴글.delete(열쇠); 화면그리기();
-      저장하기(쓸일, () => { 안쓴글.set(열쇠, 글); },   // 실패하면 적은 글을 칸에 되돌린다
-        '글:' + 보기.단위 + ':' + 보기.기간 + ':' + 열쇠);
-    });
+    틀.appendChild(ta);
+    if (단추없이) return 틀;
+    btn.addEventListener('click', () => 글저장(열쇠, ta.value.trim(), 저장함수));
     단추줄.appendChild(btn);
-    틀.append(ta, 단추줄);
+    틀.appendChild(단추줄);
     return 틀;
+  }
+  function 글저장(열쇠, 글, 저장함수) {
+    const 쓸일 = 저장함수(글);
+    안쓴글.delete(열쇠); 화면그리기();
+    저장하기(쓸일, () => { 안쓴글.set(열쇠, 글); },   // 실패하면 적은 글을 칸에 되돌린다
+      '글:' + 보기.단위 + ':' + 보기.기간 + ':' + 열쇠);
   }
 
   // ── 로드맵 화면 (설계 5-3 · 6장 5번) ── 해마다 한 장. 새 해는 빈 칸에서 다시 생각해 적고, 지난 해 것은 칸 아래 접어 둔다
   // — 먼저 적고 나서 참고한다(사용자, 2026-10-17). 나이는 그 로드맵의 해를 기준으로 한 한국 나이(태어난 해에 1살)
   let 로드맵연 = null, 생년고치는중 = false;
   function 로드맵열기(연) { if (!자료) return; 로드맵연 = 연; 생년고치는중 = false; 화면종류 = '로드맵'; 화면그리기(); window.scrollTo(0, 0); }
-  function 로드맵닫기() { 화면종류 = '회고'; 화면그리기(); window.scrollTo(0, 0); }
+  const 로드맵글들 = () => [...안쓴글.keys()].filter(k => k.startsWith('로드맵'));   // '로드맵:해:칸' · '로드맵생년'
+  function 로드맵닫기() {
+    if (로드맵글들().length && !confirm('저장하지 않은 글이 있습니다. 저장하지 않고 닫을까요?')) return;
+    로드맵글들().forEach(k => 안쓴글.delete(k));
+    화면종류 = '회고'; 화면그리기(); window.scrollTo(0, 0);
+  }
   // 생년 — 그 해 줄에 있으면 그것, 없으면 가장 가까운 해 줄의 것
   function 생년알기(연) {
     const 그해 = 자료.로드맵.get(연);
@@ -2688,21 +2724,39 @@
   }
   const 한국나이 = (해, 생년) => 해 - 생년 + 1;
   // 생년은 사실이라 모든 해의 줄에 같은 값을 쓴다. 이 해 줄이 없으면 만든다
-  function 생년저장(연, 생년) {
-    자료.로드맵.forEach(줄 => { 줄.생년 = String(생년); });
-    if (!자료.로드맵.has(연)) 자료.로드맵.set(연, { 생년: String(생년) });
-    생년고치는중 = false;
+  // 아래에 붙은 「저장」 하나가 적은 것을 모두 쓴다 — 해를 넘기며 적었으면 여러 해의 것도, 생년도 함께 (사용자, 2026-12-19 — 8k.85)
+  function 로드맵저장() {
+    const 쓴것 = 로드맵글들().map(k => [k, 안쓴글.get(k).trim()]);
+    if (!쓴것.length) return;
+    const 연 = 로드맵연, 생년글 = (쓴것.find(([k]) => k === '로드맵생년') || [])[1];
+    if (생년글 != null && (!/^\d{4}$/.test(생년글) || Number(생년글) < 1900 || Number(생년글) > 자정(new Date()).getFullYear())) {
+      알림('태어난 해를 네 자리로 적어 주세요 (예: 1987).', 'err'); return; }
+    const 해별 = new Map();
+    쓴것.forEach(([k, 글]) => { if (k === '로드맵생년') return;
+      const [, 해, 칸] = k.split(':'); if (!해별.has(해)) 해별.set(해, {}); 해별.get(해)[칸] = 글; });
+    if (생년글 != null) {
+      자료.로드맵.forEach(줄 => { 줄.생년 = 생년글; });
+      if (!해별.has(String(연))) 해별.set(String(연), {});   // 이 해 줄이 없으면 만든다
+      생년고치는중 = false;
+    }
+    const 일들 = [...해별].map(([해, 값]) => {
+      const 생년 = 생년글 != null ? 생년글 : String(생년알기(Number(해)) || '');
+      const 줄 = 자료.로드맵.get(Number(해)) || { 생년 }; Object.assign(줄, 값); 자료.로드맵.set(Number(해), 줄);
+      return { 해, 값, 생년 };
+    });
+    쓴것.forEach(([k]) => 안쓴글.delete(k));
     화면그리기();
+    // 합칠 열쇠를 안 준다 — 저장할 때마다 바뀐 칸이 달라서, 앞의 쓰기를 버리면 그 글이 사라진다
     저장하기(async () => {
-      await 고치기('로드맵', [{ 모두:true, 찾기:(행, v) => !!v(행,'연도') && v(행,'생년') !== String(생년), 바꿀것:{ '생년':String(생년) } }]);
-      await 행찾아쓰기('로드맵', (행, v) => v(행,'연도') === String(연), { '생년':String(생년) },
-        () => ({ '연도':String(연), '생년':String(생년), '수정시각':지금() }));
-    }, () => '저장하려던 생년: ' + 생년);
+      if (생년글 != null) await 고치기('로드맵', [{ 모두:true, 찾기:(행, v) => !!v(행,'연도') && v(행,'생년') !== 생년글, 바꿀것:{ '생년':생년글 } }]);
+      for (const { 해, 값, 생년 } of 일들) await 행찾아쓰기('로드맵', (행, v) => v(행,'연도') === 해, Object.assign({}, 값, { '수정시각':지금() }),
+        () => Object.assign({ '연도':해, '생년':생년 }, 값, { '수정시각':지금() }));
+    }, () => { 쓴것.forEach(([k, 글]) => { if (!안쓴글.has(k)) 안쓴글.set(k, 글); }); });   // 실패하면 적은 글을 칸에 되돌린다
   }
   function 생년줄(연) {
     const 줄 = 요소('div','생년줄');
     const 생년 = 생년알기(연);
-    if (생년 && !생년고치는중) {
+    if (생년 && !생년고치는중 && !안쓴글.has('로드맵생년')) {
       줄.append(요소('span', null, 생년 + '년생 · ' + 연 + '년에 ' + 한국나이(연, 생년) + '세 (한국 나이)'));
       const 고침 = 요소('button','글자단추','고치기'); 고침.style.padding = '0';
       고침.addEventListener('click', () => { 생년고치는중 = true; 화면그리기(); });
@@ -2710,15 +2764,13 @@
       return 줄;
     }
     const inp = 요소('input'); inp.type = 'text'; inp.inputMode = 'numeric'; inp.maxLength = 4; inp.placeholder = '예: 1987';
-    if (생년) inp.value = 생년;
-    const 저장 = 요소('button','작은단추','저장');
-    const 이번해 = 자정(new Date()).getFullYear();
-    저장.addEventListener('click', () => {
-      const v = Number(inp.value.trim());
-      if (!/^\d{4}$/.test(inp.value.trim()) || v < 1900 || v > 이번해) { 알림('태어난 해를 네 자리로 적어 주세요 (예: 1987).', 'err'); return; }
-      생년저장(연, v);
+    inp.value = 안쓴글.has('로드맵생년') ? 안쓴글.get('로드맵생년') : 생년 || '';
+    inp.addEventListener('input', () => {
+      const 글 = inp.value.trim();
+      글 && 글 !== String(생년 || '') ? 안쓴글.set('로드맵생년', 글) : 안쓴글.delete('로드맵생년');
+      inp.dispatchEvent(new CustomEvent('쓴글바뀜', { bubbles: true }));
     });
-    줄.append(요소('span', null, '생년'), inp, 저장, 요소('span', null, '나이는 한국 나이로'));
+    줄.append(요소('span', null, '생년'), inp, 요소('span', null, '나이는 한국 나이로'));
     return 줄;
   }
   function 로드맵그리기() {
@@ -2726,18 +2778,20 @@
     const 머리 = 요소('div','설정머리');
     머리붙이기(머리);
     머리.appendChild(요소('h2', null, '로드맵'));
+    // 해 넘기기는 위에 붙은 제목 줄에 — 내려 보던 항목 그대로 해를 넘기며 견준다. 쓰던 글은 해마다 남아 있으므로 묻지 않는다 (사용자, 2026-12-19 — 8k.85)
+    const 날줄 = 요소('div','날짜줄');
+    const 넘김 = (글, 이름표, d) => { const b = 요소('button','넘김', 글); b.setAttribute('aria-label', 이름표);
+      b.addEventListener('click', () => { 로드맵연 = 연 + d; 생년고치는중 = false; 자리지켜그리기(); }); return b; };
+    const 가운데 = 요소('div','날짜', 연 + '년'); 가운데.style.cursor = 'default'; 가운데.style.color = 'inherit'; 날줄.style.color = 'var(--표지글)';   // 「올해·내년」은 안 붙인다 — 연간 탭과 같게 (8k.56)
+    날줄.append(넘김('◀','지난 해 로드맵', -1), 가운데, 넘김('▶','다음 해 로드맵', 1));
+    머리.appendChild(날줄);
     const 닫기 = 요소('button','닫기단추','✕'); 닫기.setAttribute('aria-label','로드맵 닫기');
     닫기.addEventListener('click', 로드맵닫기);
     머리.appendChild(닫기);
     화면.appendChild(머리);
 
     const 해카드 = 요소('div','card');
-    const 날줄 = 요소('div','날짜줄');
-    const 넘김 = (글, 이름표, d) => { const b = 요소('button','넘김', 글); b.setAttribute('aria-label', 이름표);
-      b.addEventListener('click', () => { if (!넘겨도되나()) return; 로드맵연 = 연 + d; 생년고치는중 = false; 화면그리기(); }); return b; };
-    const 가운데 = 요소('div','날짜', 연 + '년 로드맵');   // 「올해·내년」은 안 붙인다 — 연간 탭과 같게 (8k.56)
-    날줄.append(넘김('◀','지난 해 로드맵', -1), 가운데, 넘김('▶','다음 해 로드맵', 1));
-    해카드.append(날줄, 생년줄(연));
+    해카드.append(생년줄(연));
     화면.appendChild(해카드);
 
     const 생년 = 생년알기(연);
@@ -2747,7 +2801,7 @@
       로드맵칸들.filter(c => c.묶음 === 묶음).forEach(({ 칸, 안내, 설명, 몇년, 이름, 딸림 }) => {
         const 화면이름 = 이름 || 칸;
         // 딸린 칸(핵심 가치 · 비전의 생각 정리)은 위 칸에 붙여 작게, 들여서
-        const 틀 = 요소('div','로드맵칸' + (딸림 ? ' 딸린칸' : ''));
+        const 틀 = 요소('div','로드맵칸' + (딸림 ? ' 딸린칸' : '')); 틀.dataset.자리 = '로드맵:' + 칸;
         const 제목 = 요소('div', 딸림 ? '딸린제목' : '칸제목', 화면이름);
         if (몇년) {
           const 그해 = 연 + 몇년;
@@ -2757,13 +2811,7 @@
         틀.appendChild(제목);
         if (Array.isArray(설명)) { const 묶 = 요소('div','칸설명'); 설명.forEach(글 => 묶.appendChild(요소('div','글머리', '· ' + 글))); 틀.appendChild(묶); }
         else if (설명) 틀.appendChild(요소('div','칸설명', 설명));
-        틀.appendChild(글칸('로드맵:' + 연 + ':' + 칸, null, 줄[칸] || '', 안내, 글 => {
-          const 지금줄 = 자료.로드맵.get(연) || {};
-          지금줄[칸] = 글; 자료.로드맵.set(연, 지금줄);
-          const 넣을생년 = 생년 ? String(생년) : '';
-          return () => 행찾아쓰기('로드맵', (행, v) => v(행,'연도') === String(연), { [칸]:글, '수정시각':지금() },
-            () => ({ '연도':String(연), '생년':넣을생년, [칸]:글, '수정시각':지금() }));
-        }));
+        틀.appendChild(글칸('로드맵:' + 연 + ':' + 칸, null, 줄[칸] || '', 안내, null, true));
         // 지난 해 것은 접어 둔다 — 먼저 지금 생각을 적고, 그다음 펴서 비교한다 (사용자, 2026-10-17)
         if (지난줄[칸]) 틀.appendChild(참고칸({ 열쇠: '로드맵:' + 연 + ':' + 칸 + ':지난', 고정: false,
           제목: 요소('div','참고제목', (연 - 1) + '년 ' + 화면이름), 요약: '',
@@ -2772,6 +2820,19 @@
       });
       화면.appendChild(card);
     });
+
+    const 저장 = 요소('button','작은단추','저장'), 알림글 = 요소('span');
+    알림글.style.cssText = 'margin-right:auto;font-size:12px;color:var(--muted)';
+    const 살피기 = () => {
+      const 것들 = 로드맵글들(), 다른해 = [...new Set(것들.map(k => k.split(':')[1]).filter(해 => 해 && 해 !== String(연)))].sort();
+      저장.disabled = !것들.length;
+      알림글.textContent = 것들.length ? '저장 안 한 칸 ' + 것들.length + '개' + (다른해.length ? ' (' + 다른해.join('·') + '년 포함)' : '') : '';
+    };
+    저장.addEventListener('click', 로드맵저장);
+    const 바닥 = 바닥줄(알림글, 저장);
+    바닥.style.margin = '0'; 바닥.style.paddingLeft = 바닥.style.paddingRight = '14px';
+    화면.querySelectorAll(':scope > .card').forEach(c => c.addEventListener('쓴글바뀜', 살피기));
+    살피기(); 화면.appendChild(바닥);
   }
 
   // ── 설정 화면 (설계 6장 「설정 화면」) ──
