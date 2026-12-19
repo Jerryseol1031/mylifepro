@@ -3,6 +3,8 @@
 <body><pre id="결과">30초쯤 뒤 여기에 화면마다 넘친 곳의 수가 나온다</pre><script>
 const PC = location.search.includes("PC");   // /cmp?PC 는 노트북 크기로 본다
 if (PC) document.head.insertAdjacentHTML("beforeend", "<style>body{grid-template-columns:repeat(4,1280px)}iframe{width:1280px;height:1000px}</style>");
+const 폭 = +new URLSearchParams(location.search).get("w");   // /cmp?w=620 처럼 아무 너비로나 본다
+if (폭) document.head.insertAdjacentHTML("beforeend", `<style>body{grid-template-columns:repeat(4,${폭}px)}iframe{width:${폭}px;height:1000px}</style>`);
 const 화면 = [['일간','go=일간'],['일간 · 모두 펼침','go=일간&all=1'],['일간 · 두 줄 제목','go=일간&long=1&s=open'],['일간 · 두 줄 제목 · 전체 회고','go=일간&long=1&s=hoe'],['일간 · 두 줄 제목과 ✕ 꼬리표','연속못함&go=일간&long=1&s=x'],['일간 · 고치기','go=일간&s=edit'],['일간 · 순서 변경','go=일간&s=move'],['일간 · 주제 여덟','go=일간&many=1&all=1'],
   ['주간','go=주간'],['분기','go=분기'],['연간','go=연간'],['로드맵 · 내림','go=로드맵&y=900'],['설정','go=설정'],...(PC ? [['달력','go=일간&s=cal'],['로드맵','go=로드맵']] : []),['처음 쓰는 사람','새사람&go=일간']];
 화면.forEach(([이름, 주소]) => { const d = document.createElement('div'); d.textContent = 이름; const f = document.createElement('iframe'); f.src = (주소.startsWith('새사람') ? '/?' : '/?많이&me=1&') + 주소; d.append(f); document.body.append(d); });
