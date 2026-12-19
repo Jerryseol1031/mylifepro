@@ -3,6 +3,7 @@ const 탭=g.get('go');if(탭==='로드맵'||탭==='설정')document.querySelecto
 await w(3500);if(g.get('all'))document.querySelectorAll('.참고:not(.열림) .참고머리').forEach(b=>b.click());await w(300);if(g.get('y'))window.scrollTo(0,+g.get('y'));
 const s=g.get('s');if(s){const 항=()=>[...document.querySelectorAll('li')];
 if(s==='open'){항().forEach(l=>l.querySelectorAll('.평가메모 .더보기').forEach(b=>b.click()));항()[0].querySelector('.상세단추').click()}
+if(s==='cal'){document.querySelector('.날짜').click();window.scrollTo(0,0);return}
 if(s==='move')[...document.querySelectorAll('.순서단추')].find(b=>b.textContent==='순서 변경').click();
 if(s==='hoe')[...document.querySelectorAll('.순서단추')].find(b=>b.textContent==='전체 회고').click();
 if(s==='edit'){항()[0].querySelector('.항목글').click();await w(300);const b=[...document.querySelectorAll('.고치기펼침 button')].find(b=>/바꾸기|고르기 ▸/.test(b.textContent));if(b)b.click()}
