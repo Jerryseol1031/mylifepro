@@ -425,6 +425,15 @@
   ];
   // 시트에는 한글로, 화면에는 기호로 (설계 5-5)
   const 평가모양 = [['했다','○'],['일부','△'],['못했다','✕']];
+  // 평가 단추의 ○△✕는 글자 대신 그림 — 글자는 글꼴마다 두께가 달라 △가 ○의 절반 두께였다. 세 기호의 선을 같게 하고,
+  // △는 무게가 아래에 있어 처져 보이므로 조금 올린다. 고른 것(흰 선)은 살짝 더 두껍게 (사용자, 2026-12-19 — 8k.74)
+  const 평가선 = { '했다':'<circle cx="7" cy="7" r="4.9"/>', '일부':'<path d="M7 1.2 12.5 10.8H1.5Z"/>', '못했다':'<path d="M3 3 11 11M11 3 3 11"/>' };
+  function 평가그림(값, 골랐나, 글곁) {
+    const 틀 = 요소('span'); 틀.style.cssText = 글곁 ? 'display:inline-block;vertical-align:-2px;margin-right:5px' : 'display:block';
+    틀.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="' + (골랐나 ? 1.3 : 1) +
+      '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto">' + 평가선[값] + '</svg>';
+    return 틀;
+  }
   const 평가점수 = { '했다':1, '일부':0.5, '못했다':0 };
   const 기간종류 = [['일','일간'],['주','주간'],['분기','분기'],['연','연간']];
 
@@ -2279,8 +2288,9 @@
     글.addEventListener('click', () => { if (고치기닫기(true)) li.replaceWith(항목고치기줄(h, li, 영역)); });
 
     const 평가들 = 요소('div','평가들');
-    평가모양.forEach(([값, 기호글]) => {
-      const b = 요소('button', h.평가 === 값 ? '골라짐' : null, 기호글);
+    평가모양.forEach(([값]) => {
+      const b = 요소('button', h.평가 === 값 ? '골라짐' : null);
+      b.appendChild(평가그림(값, h.평가 === 값));
       b.setAttribute('aria-label', 값);
       // 이미 고른 것을 다시 누르면 빈 칸(아직 평가 안 함)으로 돌아간다
       b.addEventListener('click', () => {
@@ -2353,8 +2363,9 @@
     if (평가줄) {
       const 그리평가 = () => {
         평가줄.innerHTML = '';
-        평가모양.forEach(([값, 기호글]) => {
-          const b = 요소('button', 고른평가 === 값 ? '골라짐' : null, 기호글 + ' ' + 값);
+        평가모양.forEach(([값]) => {
+          const b = 요소('button', 고른평가 === 값 ? '골라짐' : null);
+          b.append(평가그림(값, 고른평가 === 값, true), document.createTextNode(값));
           b.setAttribute('aria-label', 값);
           b.addEventListener('click', () => { 고른평가 = 고른평가 === 값 ? '' : 값; 그리평가(); });
           평가줄.appendChild(b);
