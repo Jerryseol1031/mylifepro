@@ -23,7 +23,7 @@ ok('단추 안 단추 없음',!document.querySelector('button button'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='연간').click();await 기다(()=>/로드맵/.test(document.querySelector('#화면 .참고제목')?.textContent));await w(500);
 ok('연간은 핵심 목표만(적은 기록은 시트에 그대로)',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 실행 글/.test(화면글())&&__탭['계획항목'].some(r=>r[0]==='yr1'));
 {const 로=줄('로드맵').textContent;ok('연간 참고: 1년 후만, 글 전체',/일년 첫 줄\n일년 둘째 줄\n일년 셋째 줄/.test(로)&&!/3년 후|삼년|더 보기/.test(로));
-const 요=줄('지난 해').querySelector('.참고요약').textContent;ok('평가 개수는 ○ △ ✕ 차례: '+요.trim(),/○1.*△1.*✕1.*·1/.test(요));}
+const 요=[...줄('지난 해').querySelectorAll('.참고요약 .수한칸')].map(e=>e.className.slice(5)+e.textContent).join(' ');ok('평가 개수는 ○ △ ✕ 차례: '+요,요==='했다1 일부1 못했다1 전·1');}
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='일간').click();await 기다(()=>줄('전날'));await w(500);
 const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textContent===t),쓰기=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},바닥=()=>document.querySelector('.바닥줄'),붙음=()=>{const q=바닥().getBoundingClientRect();return q.top>=0&&Math.abs(q.bottom-innerHeight)<2};
 const 아래=()=>[...바닥().querySelectorAll('button')].filter(b=>b.style.display!=='none').map(b=>b.textContent).join('|'),아래단=t=>[...바닥().querySelectorAll('button')].find(b=>b.textContent===t),시트=글=>__탭['계획항목'].some(r=>r[9]===글);
