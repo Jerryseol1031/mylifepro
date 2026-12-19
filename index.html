@@ -2143,6 +2143,22 @@
 
   // 주제 묶음. 색 막대로 한 덩어리임을 보이고, 제목을 누르면 이름 바꾸기·다른 주제로 옮기기
   const 펼친묶음 = { 열쇠: null, 할일: null };   // 지금 펼친 제목 메뉴 (다시 그려도 남긴다)
+  let 열린메뉴 = null;   // { 메뉴, 제목, 바뀜 } — 밖을 누르면 닫으려고 기억한다
+  // 주제 메뉴와 항목 고치기 칸은 밖을 누르면 닫힌다 (사용자, 2026-12-19 — 8k.90). 누른 것은 그대로 이어서 동작한다.
+  // 고친 것이 있으면 묻고, 「취소」를 고르면 닫지도 않고 누른 것도 막는다. 글자를 끌어 고르다 밖에서 뗀 것은 밖을 누른 것이 아니다
+  let 누른곳 = null;
+  document.addEventListener('pointerdown', ev => { 누른곳 = ev.target; }, true);
+  document.addEventListener('click', ev => {
+    const 곳들 = [ev.target, 누른곳 || ev.target]; 누른곳 = null;
+    const 밖 = (...안들) => 곳들.every(곳 => !msg.contains(곳) && !안들.some(안 => 안.contains(곳)));
+    const 막기 = () => { ev.preventDefault(); ev.stopPropagation(); };
+    if (열린메뉴 && !열린메뉴.메뉴.isConnected) 열린메뉴 = null;
+    if (열린메뉴 && 밖(열린메뉴.메뉴, 열린메뉴.제목)) {
+      if (열린메뉴.바뀜() && !confirm('고친 이름을 저장하지 않고 닫을까요?')) { 막기(); return; }
+      열린메뉴.메뉴.remove(); 열린메뉴 = null; 펼친묶음.열쇠 = null; 펼친묶음.할일 = null;   // 다시 그리지 않는다 — 누른 칸이 사라지지 않게
+    }
+    if (열린고치기 && 밖(열린고치기.li) && !고치기닫기(true)) 막기();
+  }, true);
   function 주제묶음(id, 묶음항목들, 영역, 목록, 옮김) {
     const z = 자료.주제맵.get(id);
     const 열쇠 = 영역.id + ':' + id;
@@ -2163,7 +2179,11 @@
       머리.append(제목, 네모('▲','주제 위로', 옮김.위 || (() => {}), !옮김.위), 네모('▼','주제 아래로', 옮김.아래 || (() => {}), !옮김.아래));
       틀.appendChild(머리);
     } else 틀.appendChild(제목);
-    if (펼친묶음.열쇠 === 열쇠 && !옮김) 틀.appendChild(묶음메뉴(z, 묶음항목들, 영역));
+    if (펼친묶음.열쇠 === 열쇠 && !옮김) {
+      const 메뉴 = 묶음메뉴(z, 묶음항목들, 영역), 칸 = 메뉴.querySelector('input'), 처음 = 칸 && 칸.value;
+      틀.appendChild(메뉴);
+      열린메뉴 = { 메뉴, 제목, 바뀜: () => !!칸 && 칸.value !== 처음 };
+    }
     틀.appendChild(목록(묶음항목들));
     return 틀;
   }
@@ -2526,7 +2546,7 @@
       저장하기(() => 행찾아쓰기('계획항목', (행, v) => v(행,'항목ID') === h.id, { '삭제됨':'삭제', '수정시각':지금() }));
     });
     취소.addEventListener('click', () => 고치기닫기(false));   // 취소는 버리겠다는 뜻이라 묻지 않는다
-    const 고르개 = 주제고르개(h, 영역); 고르개.틀.style.marginTop = '0'; 고르개.틀.style.marginBottom = '4px';
+    const 고르개 = 주제고르개(h, 영역);
     const 지금값 = () => [inp.value, 고르개.지금(), 상세칸 && 상세칸.value, 메모칸 && 메모칸.value, 고른평가].join('\u0001');
     const 처음값 = 지금값();
     열린고치기 = { li, 원래, 바뀜: () => 지금값() !== 처음값 };
@@ -2535,18 +2555,8 @@
     // 일간·주간: 제목 + 주제 + 상세 + 평가 메모, 평가는 항목 줄의 ○△✕ 그대로
     // 주제는 계획 구역 맨 위 — 무엇에 관한 항목인지 먼저 보이게 (사용자, 2026-10-11)
     if (평가줄) li.appendChild(요소('div','구역이름','계획'));
-    // 주제는 한 줄로 접어 둔다 — 고칠 때마다 주제 칩이 다 나오면 정작 쓸 칸이 밀린다 (사용자, 2026-12-19 — 8k.65)
-    const 주제줄 = 요소('div'); 주제줄.style.cssText = 'display:flex;align-items:center;gap:8px;margin:2px 0 6px';
-    const 주제말 = 요소('span','칸이름','주제'); 주제말.style.margin = '0';
-    const 지금주제 = h.주제ID ? 자료.주제맵.get(h.주제ID) : null;
-    const 주제칩 = 요소('span','칩');
-    if (지금주제) { const 점 = 요소('span','점'); 점.style.background = 주제색(지금주제); 주제칩.appendChild(점); }
-    주제칩.appendChild(document.createTextNode(h.주제ID ? (지금주제 || {}).이름 || h.주제사본 : '없음'));
-    const 바꾸기 = 요소('button','더보기', h.주제ID ? '바꾸기 ▸' : '고르기 ▸');
-    바꾸기.style.cssText = 'margin-left:auto;padding:8px 0 8px 12px';
-    바꾸기.addEventListener('click', () => 주제줄.replaceWith(고르개.틀));
-    주제줄.append(주제말, 주제칩, 바꾸기);
-    li.appendChild(주제줄);
+    // 주제는 상세·평가 메모처럼 이름표 아래에 바로 보인다 — 새 주제 칸만 눌러야 나온다 (사용자, 2026-12-19 — 8k.91)
+    li.appendChild(고르개.틀);
     if (상세칸) { li.appendChild(요소('div','칸이름','상세')); li.appendChild(상세칸); 글머리(상세칸); }
     if (메모칸) {   // 여러 줄이라 엔터는 줄바꿈 — 저장은 단추로
       if (평가줄) li.appendChild(요소('div','구역이름 평가구역','평가'));
@@ -2567,15 +2577,14 @@
   // 여기서는 고르기만 한다 — 시트에 쓰는 것도, 새 주제를 만드는 것도 「저장」을 누를 때 (사용자, 2026-12-18 — 8k.48)
   function 주제고르개(h, 영역) {
     const 구분 = 영역구분(영역.id);
-    const 틀 = 요소('div','고르개');
+    const 틀 = 요소('div');
     const 목록주제 = 구분주제들(구분, true);
     let 고른 = h.주제ID ? { id: h.주제ID } : null;   // { id } 있는 주제 · { id, 다시:true } 빼 둔 주제 · { 새이름 } 아직 안 만든 주제 · null 없음
-    const 제목 = 요소('div','고르개제목'), 칩줄 = 요소('div','칩줄');
+    const 칩줄 = 요소('div','칩줄');
     const 이름 = g => g.새이름 || (자료.주제맵.get(g.id) || {}).이름 || h.주제사본 || '';
     const 열쇠 = g => !g ? '' : g.새이름 ? '새:' + g.새이름 : g.id;
     const 처음 = 열쇠(고른);
     const 그리 = () => {
-      제목.textContent = '주제';   // 고른 칩의 테두리로 충분하다 — 「저장하면 ○○」은 안 띄운다 (사용자, 2026-12-18 — 8k.59)
       칩줄.innerHTML = '';
       const 칩 = (g, z) => {
         const b = 요소('button', '칩' + (열쇠(고른) === 열쇠(g) ? ' 골라짐' : ''));
@@ -2586,14 +2595,18 @@
       };
       목록주제.forEach(z => 칩({ id: z.id }, z));
       if (고른 && !목록주제.some(z => z.id === 고른.id)) 칩(고른, 자료.주제맵.get(고른.id));   // 새로 적은 주제·빼 둔 주제도 고른 동안 보인다
+      if (줄.style.display === 'none') {
+        const 새것 = 요소('button','칩','+ 새 주제'); 새것.style.color = 'var(--muted)';
+        새것.addEventListener('click', () => { 줄.style.display = ''; 그리(); 새칸.focus(); });
+        칩줄.appendChild(새것);
+      }
     };
-    그리();
-    틀.append(제목, 칩줄);
-    const 줄 = 요소('div','입력줄');
-    const 새칸 = 요소('input'); 새칸.type = 'text'; 새칸.maxLength = 40; 새칸.placeholder = '+ 새 주제';
+    const 줄 = 요소('div','입력줄'); 줄.style.display = 'none';
+    const 새칸 = 요소('input'); 새칸.type = 'text'; 새칸.maxLength = 40; 새칸.placeholder = '새 주제 이름';
     const 고르기 = 요소('button','옅은단추','추가');   // 새 주제를 더해 고른다 — 시트에는 「저장」 때 쓴다
     줄.append(새칸, 고르기);
-    틀.appendChild(줄);
+    그리();
+    틀.append(요소('div','칸이름','주제'), 칩줄, 줄);   // 고른 칩의 테두리로 충분하다 — 「저장하면 ○○」은 안 띄운다 (사용자, 2026-12-18 — 8k.59)
     const 제안칸 = 요소('div');
     틀.appendChild(제안칸);
 
@@ -2606,7 +2619,7 @@
       맞는것.forEach(z => {
         const 한줄 = 요소('div','제안', '전에 쓴 「' + z.이름 + '」 항목 ' + (자료.주제항목수.get(z.id) || 0) + '개');
         const 이어 = 요소('button', null, '이어 쓰기');
-        이어.addEventListener('click', () => { 고른 = { id: z.id, 다시: true }; 새칸.value = ''; 제안칸.innerHTML = ''; 그리(); });
+        이어.addEventListener('click', () => { 고른 = { id: z.id, 다시: true }; 새칸.value = ''; 제안칸.innerHTML = ''; 줄.style.display = 'none'; 그리(); });
         한줄.appendChild(이어);
         제안칸.appendChild(한줄);
       });
@@ -2624,7 +2637,7 @@
       // 같은 이름이 목록에 이미 있으면 새로 만들지 않고 그것을 고른다
       const 있는것 = 목록주제.find(z => z.이름 === 글);
       고른 = 있는것 ? { id: 있는것.id } : { 새이름: 글 };
-      새칸.value = ''; 제안칸.innerHTML = ''; 그리();
+      새칸.value = ''; 제안칸.innerHTML = ''; 줄.style.display = 'none'; 그리();
     };
     고르기.addEventListener('click', 새로);
     새칸.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) 새로(); });

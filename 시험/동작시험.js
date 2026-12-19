@@ -24,6 +24,14 @@ const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textCont
 쓰기(document.querySelector('.메모칸'),'시험 메모');쓰기(바닥().closest('.card').querySelector('[data-자리^="피드백"] textarea'),'시험 총평');단('회고 저장').click();await w(12000);
 ok('회고 저장 한 번에 메모와 피드백',__탭['계획항목'].some(r=>r[9]==='시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
 바닥().lastChild.previousSibling.click();await w(200);ok('아래 닫기로 닫힘',!바닥()&&/피드백 및 총평/.test(화면글()));
+const 칩들=()=>[...document.querySelectorAll('.고치기펼침 .칩')],누름=e=>{e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.click()},밖=()=>document.querySelector('#화면 .칸제목'),옛확인=window.confirm;let 물음=0,답=false;window.confirm=()=>{물음++;return 답};
+누름(document.querySelector('.묶음제목단추'));const 떴나=!!document.querySelector('.묶음메뉴');누름(밖());ok('주제 메뉴: 밖을 누르면 닫힘',떴나&&!document.querySelector('.묶음메뉴')&&!물음);
+누름(document.querySelector('.묶음 .항목글'));ok('고치기: 주제가 바로 보임',칩들().length>=4&&칩들().filter(b=>b.classList.contains('골라짐')).length===1&&칩들().pop().textContent==='+ 새 주제');
+누름(밖());ok('고치기: 안 고쳤으면 묻지 않고 닫힘',!document.querySelector('.고치기펼침')&&!물음);
+누름(document.querySelector('.묶음 .항목글'));const 고칠=document.querySelector('.고치기펼침 .제목칸');쓰기(고칠,'고친 제목');누름(밖());const 남음=물음===1&&!!document.querySelector('.고치기펼침');답=true;누름(밖());
+ok('고치기: 고쳤으면 묻고, 취소하면 그대로',남음&&물음===2&&!document.querySelector('.고치기펼침')&&!/고친 제목/.test(화면글()));
+누름(document.querySelector('.묶음 .항목글'));const 고른글=칩들().find(b=>!b.classList.contains('골라짐')&&!/새 주제/.test(b.textContent)).textContent;칩들().find(b=>b.textContent===고른글).click();[...document.querySelectorAll('.고치기펼침 button')].find(b=>b.textContent==='저장').click();await w(9000);
+ok('고치기: 알약을 골라 저장하면 주제가 바뀜('+고른글+')',__탭['계획항목'].filter(r=>r[1]==='일'&&r[6]===고른글&&r[11]).length>0&&!document.querySelector('.고치기펼침')&&물음===2);window.confirm=옛확인;
 document.querySelector('#로드맵단추').click();const a=await 기다(()=>document.querySelector('.로드맵칸 textarea'));await w(500);a.value='시험 가치';a.dispatchEvent(new Event('input',{bubbles:true}));const 칸=n=>document.querySelector('[data-자리="로드맵:'+n+'"]'),넘=i=>document.querySelectorAll('.설정머리 .넘김')[i].click(),위=n=>Math.round(칸(n).getBoundingClientRect().top);
 쓰기(칸('비전').querySelector('textarea'),'시험 비전\n둘째 줄\n셋째 줄\n넷째 줄\n다섯째 줄');칸('미션').scrollIntoView({block:'center'});await w(200);const 전=위('미션');넘(1);await w(200);
 ok('해를 넘겨도 보던 항목이 그 자리 '+전+'→'+위('미션'),Math.abs(위('미션')-전)<=1&&붙음()&&document.querySelector('.설정머리').getBoundingClientRect().top===0);
