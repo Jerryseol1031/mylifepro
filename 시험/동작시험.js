@@ -32,7 +32,7 @@ await 기다(()=>시트('둘째 메모'));ok('저장하고 닫기: 한 번에, �
 단('전체 회고').click();await w(200);쓰기(document.querySelector('.메모칸'),'실패할 메모');__실패=true;아래단('저장하고 닫기').click();await 기다(()=>/저장하지 못했습니다/.test(document.querySelector('#msg').textContent));await 기다(()=>바닥());const 되살림=document.querySelector('.메모칸')?.value;__실패=false;
 아래단('저장하고 닫기').click();await 기다(()=>시트('실패할 메모'));ok('저장하고 닫기: 실패하면 다시 열리고 글이 남음',되살림==='실패할 메모'&&시트('실패할 메모')&&!바닥());await 기다(()=>/저장됨/.test(document.querySelector('#msg').textContent));
 const 칩들=()=>[...document.querySelectorAll('.고치기펼침 .칩')],누름=e=>{e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.click()},밖=()=>document.querySelector('#화면 .칸제목'),옛확인=window.confirm;let 물음=0,답=false;window.confirm=()=>{물음++;return 답};
-누름(document.querySelector('.묶음제목단추'));const 떴나=!!document.querySelector('.묶음메뉴');누름(밖());ok('주제 메뉴: 밖을 누르면 닫힘',떴나&&!document.querySelector('.묶음메뉴')&&!물음);
+const 첫줄=()=>document.querySelector('.묶음 li').getBoundingClientRect().top,줄전=첫줄();누름(document.querySelector('.묶음제목단추'));const 떴나=!!document.querySelector('.묶음메뉴');ok('주제 메뉴: 아래 항목을 밀지 않고 위에 뜸',Math.abs(첫줄()-줄전)<1);누름(밖());ok('주제 메뉴: 밖을 누르면 닫힘',떴나&&!document.querySelector('.묶음메뉴')&&!물음);
 누름(document.querySelector('.묶음 .항목글'));const 접힘=칩들().length;[...document.querySelectorAll('.고치기펼침 button')].find(b=>b.textContent==='바꾸기 ▸').click();ok('고치기: 주제는 하나만 보이고, 바꾸기를 누르면 모두',접힘===1&&칩들().length>=4&&칩들().filter(b=>b.classList.contains('골라짐')).length===1&&칩들().pop().textContent==='+ 새 주제');
 누름(밖());ok('고치기: 안 고쳤으면 묻지 않고 닫힘',!document.querySelector('.고치기펼침')&&!물음);
 누름(document.querySelector('.묶음 .항목글'));const 고칠=document.querySelector('.고치기펼침 .제목칸');쓰기(고칠,'고친 제목');누름(밖());const 남음=물음===1&&!!document.querySelector('.고치기펼침');답=true;누름(밖());
