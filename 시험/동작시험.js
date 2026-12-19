@@ -1,7 +1,9 @@
 (async()=>{const w=n=>new Promise(r=>setTimeout(r,n)),out=[];const 줄=t=>[...document.querySelectorAll('.참고')].find(e=>e.querySelector('.참고제목')?.textContent.includes(t));
 const 기다=async(f,n=300)=>{for(let i=0;i<n;i++){const v=f();if(v)return v;await w(100)}};const 화면글=()=>document.querySelector('#화면').textContent;const ok=(n,v)=>out.push((v?'OK ':'실패 ')+n);
 __탭['계획항목'].push(['yr1','연',String(new Date().getFullYear()),'base_action','실행 초점','','','연간 실행 글','','','1','','']);
+__탭['계획항목'].find(r=>r[0]==='it_t1')[7]+='\n시험 상세';
 try{await 기다(()=>줄('전날'));await w(800);
+ok('상세가 접히지 않고 보임',[...document.querySelectorAll('.상세글')].some(e=>/시험 상세/.test(e.textContent)&&e.offsetHeight>0)&&!document.querySelector('.상세단추'));
 ok('처음: 이번 주 펼침·전날 접힘',줄('이번 주').classList.contains('열림')&&!줄('전날').classList.contains('열림'));
 줄('전날').querySelector('.참고요약').click();ok('요약 글자를 눌러도 펴짐',줄('전날').classList.contains('열림'));
 줄('이번 주').querySelector('.참고머리').click();ok('이번 주 접힘',!줄('이번 주').classList.contains('열림')&&줄('이번 주').querySelector('.참고몸').offsetHeight===0);
@@ -20,7 +22,7 @@ ok('단추 안 단추 없음',!document.querySelector('button button'));
 ok('연간은 핵심 목표만(적은 기록은 시트에 그대로)',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 실행 글/.test(화면글())&&__탭['계획항목'].some(r=>r[0]==='yr1'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='일간').click();await 기다(()=>줄('전날'));await w(500);
 const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textContent===t),쓰기=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},바닥=()=>document.querySelector('.바닥줄'),붙음=()=>{const q=바닥().getBoundingClientRect();return q.top>=0&&Math.abs(q.bottom-innerHeight)<2};
-단('전체 회고').click();await w(200);document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 저장·닫기가 화면 아래에 붙음',붙음()&&단('회고 저장').disabled);
+단('전체 회고').click();await w(200);ok('전체 회고: 쓰는 칸은 평가 메모만, 안내 문구 없음',!document.querySelector('.상세칸')&&document.querySelector('.메모칸').placeholder==='');document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 저장·닫기가 화면 아래에 붙음',붙음()&&단('회고 저장').disabled);
 쓰기(document.querySelector('.메모칸'),'시험 메모');쓰기(바닥().closest('.card').querySelector('[data-자리^="피드백"] textarea'),'시험 총평');단('회고 저장').click();await w(12000);
 ok('회고 저장 한 번에 메모와 피드백',__탭['계획항목'].some(r=>r[9]==='시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
 바닥().lastChild.previousSibling.click();await w(200);ok('아래 닫기로 닫힘',!바닥()&&/피드백 및 총평/.test(화면글()));

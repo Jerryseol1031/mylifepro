@@ -260,7 +260,7 @@
   #고정바 .위로 { margin-left:auto; color:var(--muted); font-size:11px; }
 
   /* ===== 디자인 1차 (2026-12-18) — 기본색 갈색, 진한 표지 · 연한 영역 띠 · 좌우 여백 없이. 위의 모양을 덮어쓴다 ===== */
-  :root{--bg:#FBFAF8;--fg:#171C28;--muted:#6B6C70;--line:#DDD8CB;--accent:#0D1830;--soft:#F2EEE4;--err:#B23A34;--warn:#8A5A00;--표지:#0D1830;--표지글:#F7F2E6;--표지옅은글:#CBB792;--표지짙은:#070E1E;--금:#A9844A;--금탭:#A68045;--금띠:#E5D7BF}
+  :root{--bg:#FBFAF8;--fg:#171C28;--muted:#6B6C70;--line:#DDD8CB;--accent:#0D1830;--soft:#F2EEE4;--err:#B23A34;--warn:#8A5A00;--표지:#0D1830;--표지글:#F7F2E6;--표지옅은글:#CBB792;--표지칸:#2B3A5E;--금:#A9844A;--금탭:#A68045;--금띠:#E5D7BF}
   body{font-family:'Wanted Sans Variable',-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;letter-spacing:-.01em}
   main{padding:0 0 72px}
   .card{border:0;border-radius:0;margin:0;padding:14px 14px 22px;background:none}
@@ -271,13 +271,19 @@
   #설정단추,#로드맵단추{float:none;background:none;border-color:var(--금);border-radius:99px;color:#E2D3B3}
   #로드맵단추{order:1;margin:0 6px 0 0}#설정단추{order:2}
   .card:has(>.단위들){background:var(--표지);color:var(--표지글);margin-top:-1px;padding:1px 14px 16px;border-bottom:2px solid var(--금)}   /* 1px 겹침 — 이름 줄과 사이에 가는 금이 보이지 않게 */
-  .단위들{background:var(--표지짙은);border-radius:99px;padding:4px;margin-bottom:12px}
-  .단위들 button{border-color:transparent;border-radius:99px;padding:8px 0;color:var(--표지옅은글)}
-  .단위들 button.가끔{color:var(--표지옅은글)}
+  /* 안 고른 탭도 단추 크기가 보이게 칸마다 밝은 네이비로 채운다. 화살표도 같은 색 (사용자, 2026-12-19 — 8k.94) */
+  .단위들{background:none;border-radius:0;padding:0;gap:6px;margin-bottom:12px}
+  .단위들 button{background:var(--표지칸);border-color:transparent;border-radius:99px;padding:9px 0;color:#E9DDC3}
+  .단위들 button.가끔{flex-basis:62px;color:#E9DDC3}
   .단위들 button.골라짐{background:var(--금탭);border-color:transparent;color:#fff;box-shadow:none}
   .날짜{font-size:18px;font-weight:700;letter-spacing:-.4px}
   .날짜 small,.날짜 .달력표{color:var(--표지옅은글)}
-  .날짜줄 .넘김{border-radius:50%;background:var(--표지짙은);border-color:transparent;color:var(--표지글)}
+  /* 화살표는 기간 이름 가까이. 이름 자리의 너비를 탭마다 정해 두어 잇달아 넘겨도 화살표가 안 움직인다 (사용자, 2026-12-19 — 8k.94) */
+  .card > .단위들 ~ .날짜줄{justify-content:center}
+  .card > .단위들 ~ .날짜줄 .날짜{flex:0 1 auto;min-width:214px}
+  .card > .단위들:has(button:nth-child(3).골라짐) ~ .날짜줄 .날짜{min-width:168px}
+  .card > .단위들:has(button:nth-child(4).골라짐) ~ .날짜줄 .날짜{min-width:92px}
+  .날짜줄 .넘김{border-radius:50%;background:var(--표지칸);border-color:transparent;color:var(--표지글)}
   .달력판{color:var(--fg);border:0;border-radius:12px}
   /* 영역 */
   .영역머리{margin:-14px -14px 8px;padding:13px 14px;background:rgba(120,98,55,.1);box-shadow:inset 3px 0 var(--금)}
@@ -311,7 +317,7 @@
   .card > .영역이름{margin:-14px -14px 10px;padding:13px 14px;background:rgba(120,98,55,.1);box-shadow:inset 3px 0 var(--금)}
   .card:has(>.영역이름){border-top:0!important}
   .설정머리{padding:14px;background:var(--표지);border-bottom:2px solid var(--금)}
-  .설정머리 .닫기단추{background:var(--표지짙은);border-color:transparent;color:var(--표지글)}
+  .설정머리 .닫기단추{background:var(--표지칸);border-color:transparent;color:var(--표지글)}
   body:has(.설정머리) header{display:none}   /* 설정·로드맵에서는 제목 줄이 맨 위 — 「프로 노트」 줄을 안 보인다 (사용자, 2026-12-19) */
   body:not(:has(.card > .단위들)) header{border-bottom:2px solid var(--금)}   /* 로그인 전 */
   #화면 > :not(.card):not(.설정머리){margin-left:14px;margin-right:14px}
@@ -361,9 +367,11 @@
   .항목줄 .평가들 button.이월단추{width:auto!important;padding:0 6px;font-size:10.5px}
   .항목줄 + .상세글{margin-top:9px}
   .항목줄 + .평가메모,.상세글 + .평가메모{margin-top:10px}
-  /* 제목이 두 줄이면 「상세」 단추와 ✕ 꼬리표는 그 아랫줄에 띄워 놓는다 — 한 줄이면 제목 옆 그대로 (사용자, 2026-12-19) */
-  .항목글:has(>.상세단추){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:12px}
-  .항목글>.상세단추,.항목글:has(>.상세단추)>.꼬리표{margin-left:0}
+  /* 항목 제목은 굵게 — 늘 보이는 상세와 굵기로 갈린다. 참고에서도 (사용자, 2026-12-19) */
+  .항목글{font-weight:700}
+  .참고줄 .항목이름{font-weight:700;color:var(--fg)}
+  .참고줄 .상세글{margin-top:2px;margin-bottom:4px}
+  .상세글 + div > .칸이름:first-child{margin-top:12px}
   .항목줄 + div > .칸이름:first-child{margin-top:12px}
   /* 참고 묶음 — 본문보다 한 단계 낮게. 접힌 줄은 옅은 상자에 묻히고, 펼친 것만 흰 칸이 된다 (사용자, 2026-12-19 — 8k.77) */
   .영역머리:has(+ .참고묶음){margin-bottom:0}
@@ -1855,9 +1863,9 @@
     // 평가한 줄은 평가 색으로 — 무엇을 했고 못 했는지 한눈에 (사용자, 2026-10-17). 색은 평가 단추와 같다(○ 파랑 · △ 노랑 · ✕ 빨강)
     const 평가색 = { '했다':'참고했다', '일부':'참고일부', '못했다':'참고못했다' }[h.평가];
     const 줄 = 요소('div','참고줄' + (평가색 ? ' 평가줄 ' + 평가색 : ''));
-    줄.append(요소('b', null, 기호(h.평가)), document.createTextNode(제목만(h.계획)));
+    줄.append(요소('b', null, 기호(h.평가)), 요소('span','항목이름', 제목만(h.계획)));
     if (꾸미기) 꾸미기(h, 줄);
-    상세펼침(h, 줄, 줄);
+    상세보이기(h, 줄);
     if (메모까지 && h.평가메모) 줄.appendChild(펼침글(h.평가메모, '평가메모', '', '평가 메모'));
     return 줄;
   }
@@ -1963,13 +1971,13 @@
   }
   const 평가요약 = 항목들 => { const 셈 = {}; 항목들.forEach(h => { const k = 기호(h.평가); 셈[k] = (셈[k] || 0) + 1; }); return Object.keys(셈).map(k => k + 셈[k]).join(' '); };
 
-  // ── 전체 회고 ── 누르면 그 영역의 모든 항목 아래에 상세와 평가 메모 칸이 열리고, 단추 하나로 한꺼번에 저장한다 (상세까지 — 8k.67).
+  // ── 전체 회고 ── 누르면 그 영역의 모든 항목 아래에 평가 메모 칸이 열리고, 단추 하나로 한꺼번에 저장한다. 상세는 읽기만 — 고치는 것은 항목을 눌러서 (사용자, 2026-12-19 — 8k.93).
   // 간단히 쓰는 사람은 안 누르면 된다 — 모든 기간에 둔다 (사용자, 2026-12-19 — 8k.64)
   const 회고중 = new Set();   // '단위:기간:영역ID'
   const 회고열쇠 = 영역 => 보기.단위 + ':' + 보기.기간 + ':' + 영역.id;
-  const 메모열쇠 = h => '메모:' + h.id, 상세열쇠 = h => '상세:' + h.id;   // 안쓴글에 두는 열쇠 — ○△✕를 눌러 다시 그려도 쓰던 글이 남는다
-  const 쓰던글 = h => 안쓴글.has(메모열쇠(h)) || 안쓴글.has(상세열쇠(h));
-  const 쓰던글버리기 = h => { 안쓴글.delete(메모열쇠(h)); 안쓴글.delete(상세열쇠(h)); };
+  const 메모열쇠 = h => '메모:' + h.id;   // 안쓴글에 두는 열쇠 — ○△✕를 눌러 다시 그려도 쓰던 글이 남는다
+  const 쓰던글 = h => 안쓴글.has(메모열쇠(h));
+  const 쓰던글버리기 = h => { 안쓴글.delete(메모열쇠(h)); };
   function 회고단추(영역, 항목들) {
     const 열쇠 = 회고열쇠(영역), 열림 = 회고중.has(열쇠);
     const b = 요소('button','순서단추', 열림 ? '회고 닫기' : '전체 회고');
@@ -1989,12 +1997,11 @@
   }
   function 회고칸들(h) {
     const 틀 = 요소('div');
-    틀.append(요소('div','칸이름','상세'), 회고글칸(h, '상세칸', '상세', 상세열쇠(h), 상세만(h.계획), '세부 계획·방법을 자유롭게'),
-      요소('div','칸이름','평가 메모'), 회고글칸(h, '메모칸', '평가 메모', 메모열쇠(h), h.평가메모 || '', '이 항목을 돌아보며'));
+    틀.append(요소('div','칸이름','평가 메모'), 회고글칸(h, '메모칸', '평가 메모', 메모열쇠(h), h.평가메모 || ''));
     return 틀;
   }
-  function 회고글칸(h, cls, 이름, 열쇠, 원래, 안내) {
-    const ta = 요소('textarea', cls); ta.placeholder = 안내; ta.setAttribute('aria-label', 제목만(h.계획) + ' ' + 이름);
+  function 회고글칸(h, cls, 이름, 열쇠, 원래) {
+    const ta = 요소('textarea', cls); ta.setAttribute('aria-label', 제목만(h.계획) + ' ' + 이름);
     ta.rows = 1; ta.style.minHeight = '44px'; 글머리(ta);
     ta.value = 안쓴글.has(열쇠) ? 안쓴글.get(열쇠) : 원래;
     const 높이 = () => 칸높이(ta, 44);
@@ -2014,18 +2021,17 @@
     닫기.addEventListener('click', () => 회고닫기(영역, 항목들));
     b.addEventListener('click', () => {
       if (안쓴글.has(영역.id)) 글저장(영역.id, 안쓴글.get(영역.id).trim(), 피드백저장);
-      // 바뀐 칸만 쓴다. 상세는 시트에서 「계획」 칸의 둘째 줄부터라 제목과 합쳐 쓴다 (8k.13)
-      const 쓸것 = 바뀐것().map(h => ({ h, 메모: 안쓴글.get(메모열쇠(h)), 상세: 안쓴글.get(상세열쇠(h)), 값: { '수정시각': 지금() } }));
+      // 바뀐 칸만 쓴다
+      const 쓸것 = 바뀐것().map(h => ({ h, 메모: 안쓴글.get(메모열쇠(h)), 값: { '수정시각': 지금() } }));
       if (!쓸것.length) { 화면그리기(); return; }
-      쓸것.forEach(({ h, 메모, 상세, 값 }) => {
-        if (메모 != null) 값['평가메모'] = h.평가메모 = 메모.trim();
-        if (상세 != null) 값['계획'] = h.계획 = 제목만(h.계획) + (상세.trim() ? '\n' + 상세.trim() : '');
+      쓸것.forEach(({ h, 메모, 값 }) => {
+        값['평가메모'] = h.평가메모 = 메모.trim();
         쓰던글버리기(h);
       });
       화면그리기();
       // 합칠 열쇠를 안 준다 — 저장할 때마다 바뀐 항목이 달라서, 앞의 쓰기를 버리면 그 글이 사라진다
       저장하기(() => 고치기('계획항목', 쓸것.map(({ h, 값 }) => ({ 찾기:(행, v) => v(행,'항목ID') === h.id, 바꿀것:값 }))),
-        () => { 쓸것.forEach(({ h, 메모, 상세 }) => { if (메모 != null) 안쓴글.set(메모열쇠(h), 메모); if (상세 != null) 안쓴글.set(상세열쇠(h), 상세); }); });   // 실패하면 적은 글을 칸에 되돌린다
+        () => { 쓸것.forEach(({ h, 메모 }) => 안쓴글.set(메모열쇠(h), 메모)); });   // 실패하면 적은 글을 칸에 되돌린다
     });
     return 바닥줄(닫기, b);
   }
@@ -2102,7 +2108,7 @@
         () => ({ '피드백ID':새번호표('fb_'), '기간 단위':단, '기간':간, '영역ID':영역.id, '영역':영역.이름,
                  '피드백':글, '수정시각':지금() }));
     };
-    const 칸 = 글칸(영역.id, 영역.이름 + ' 피드백 및 총평', 쓴글, '무엇이 잘 됐고 무엇이 막혔나', 피드백저장, 회고);   // 이름은 사용자 (2026-12-19 — 8k.87)
+    const 칸 = 글칸(영역.id, 영역.이름 + ' 피드백 및 총평', 쓴글, '계획했던 일은 어땠는지, 계획에 없던 일은 무엇이 있었는지 자유롭게', 피드백저장, 회고);   // 이름은 사용자 (2026-12-19 — 8k.87)
     칸.dataset.자리 = '피드백:' + 영역.id;
     if (항목들.length || 쓴글 || 안쓴글.has(영역.id)) card.appendChild(칸);
     else {
@@ -2356,32 +2362,12 @@
   }
 
   // 항목 상세 — 시트에는 새 칸 없이 「계획」 칸의 첫 줄이 제목, 둘째 줄부터가 상세다 (8k.13).
-  // 다른 화면에는 제목만 보이고 「▸ 상세」를 누르면 펼쳐진다
+  // 적은 상세는 접지 않고 제목 아래에 늘 보인다 — 참고와 전체 회고에서도 (사용자, 2026-12-19 — 8k.92)
   const 제목만 = 계획 => 계획.split('\n')[0];
   const 상세만 = 계획 => 계획.split('\n').slice(1).join('\n').trim();
-  // 펼친 상세는 하나씩 — 바깥을 누르면 닫힌다 (사용자, 2026-10-11)
-  let 열린상세 = null;   // { 몸, 단추 }
-  function 상세닫기() {
-    if (!열린상세) return;
-    열린상세.몸.style.display = 'none'; 열린상세.단추.textContent = ' ▸ 상세'; 열린상세 = null;
-  }
-  document.addEventListener('click', ev => {
-    if (열린상세 && !열린상세.몸.contains(ev.target) && ev.target !== 열린상세.단추) 상세닫기();
-  });
-  function 상세펼침(h, 틀, 붙일곳) {
+  function 상세보이기(h, 틀) {
     const 상세 = 상세만(h.계획);
-    if (!상세) return;
-    const 단추 = 요소('button','더보기 상세단추', ' ▸ 상세');
-    const 몸 = 요소('div','상세글', 상세); 몸.style.display = 'none';
-    단추.addEventListener('click', ev => {
-      ev.stopPropagation();
-      const 열려있었나 = 열린상세 && 열린상세.몸 === 몸;
-      상세닫기();
-      if (열려있었나) return;
-      몸.style.display = ''; 단추.textContent = ' ▾ 상세'; 열린상세 = { 몸, 단추 };
-    });
-    붙일곳.appendChild(단추);
-    틀.appendChild(몸);
+    if (상세) 틀.appendChild(요소('div','상세글', 상세));
   }
 
   // 긴 글 칸의 글머리 기호 — 줄 맨 앞에 「- 」를 치면 「• 」로 바뀌고, 기호 줄에서 엔터를 치면 다음 줄에도 기호가 붙는다.
@@ -2450,7 +2436,7 @@
     줄.append(글, 평가들);
     li.appendChild(줄);
     const 회고 = 회고중.has(회고열쇠(영역));
-    if (!회고) 상세펼침(h, li, 글);
+    상세보이기(h, li);
     if (회고) li.appendChild(회고칸들(h));
     else if (h.평가메모) li.appendChild(펼침글(h.평가메모, '평가메모', '', '평가 메모'));   // 항목 아래 이름표 붙은 상자, 길면 첫 줄만 (8k.6 → 8k.12)
     // 체질 초점은 이어서 고쳐 가는 습관이라 쪼갤 신호가 아니다 — 쪼개기 알림을 안 띄운다 (사용자, 2026-10-17)
@@ -2484,7 +2470,7 @@
     // 상세 — 모든 기간 (8k.13 → 2026-12-19부터 일간·주간에도, 사용자 — 8k.68)
     const 상세칸 = 요소('textarea');
     if (상세칸) {
-      상세칸.value = 안쓴글.has(상세열쇠(h)) ? 안쓴글.get(상세열쇠(h)) : 상세만(h.계획); 상세칸.placeholder = '세부 계획·방법을 자유롭게';
+      상세칸.value = 상세만(h.계획); 상세칸.placeholder = '세부 계획·방법을 자유롭게';
       상세칸.classList.add('상세칸');
       const 높이 = () => 칸높이(상세칸, 56);
       상세칸.addEventListener('input', 높이); 높이예약(높이);
@@ -2497,7 +2483,7 @@
     // 여러 줄로 길게 쓸 수 있다 — 다른 화면에서는 첫 줄만 보인다 (8k.12)
     const 메모칸 = 요소('textarea','메모칸');
     if (메모칸) {
-      메모칸.value = 안쓴글.has(메모열쇠(h)) ? 안쓴글.get(메모열쇠(h)) : h.평가메모 || ''; 메모칸.placeholder = '이 항목을 돌아보며. 길게 써도 다른 화면엔 첫 줄만';
+      메모칸.value = 안쓴글.has(메모열쇠(h)) ? 안쓴글.get(메모열쇠(h)) : h.평가메모 || ''; 
       const 높이 = () => 칸높이(메모칸, 56);
       메모칸.addEventListener('input', 높이); 높이예약(높이);
     }
