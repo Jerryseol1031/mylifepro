@@ -1256,7 +1256,21 @@
   }
   window.addEventListener('scroll', 고정바살피기, { passive: true });
 
+  // 글칸의 높이는 화면에 보이기 전에 맞춘다 — 보인 뒤에 늘리면 누를 때마다 아래가 밀려 흔들려 보인다. 보던 자리도 지킨다 (사용자, 2026-12-19 — 8k.79)
+  const 높이들 = [];
+  function 높이예약(맞추기) { 높이들.push(맞추기); queueMicrotask(높이풀기); }   // 화면을 통째로 그릴 때는 화면그리기가, 고치기 칸처럼 따로 붙일 때는 누름 처리가 끝난 직후에 푼다
+  function 높이풀기() { 높이들.splice(0).forEach(맞추기 => 맞추기()); }
+  function 칸높이(ta, 최소) {
+    const 자리 = window.scrollY;
+    ta.style.height = 'auto'; ta.style.height = Math.max(최소, ta.scrollHeight + 2) + 'px';
+    if (window.scrollY !== 자리) window.scrollTo(0, 자리);
+  }
   function 화면그리기() {
+    const 자리 = window.scrollY;
+    화면채우기(); 높이풀기();
+    if (window.scrollY !== 자리) window.scrollTo(0, 자리);
+  }
+  function 화면채우기() {
     화면.innerHTML = '';
     setTimeout(고정바살피기, 0);
     if (막힘) { 머리단추.display = 'none'; 막힘그리기(); return; }
@@ -1909,12 +1923,12 @@
     const ta = 요소('textarea', cls); ta.placeholder = 안내; ta.setAttribute('aria-label', 제목만(h.계획) + ' ' + 이름);
     ta.rows = 1; ta.style.minHeight = '44px'; 글머리(ta);
     ta.value = 안쓴글.has(열쇠) ? 안쓴글.get(열쇠) : 원래;
-    const 높이 = () => { ta.style.height = 'auto'; ta.style.height = Math.max(44, ta.scrollHeight + 2) + 'px'; };
+    const 높이 = () => 칸높이(ta, 44);
     ta.addEventListener('input', () => {
       ta.value !== 원래 ? 안쓴글.set(열쇠, ta.value) : 안쓴글.delete(열쇠);
       높이(); ta.dispatchEvent(new CustomEvent('회고글바뀜', { bubbles: true }));
     });
-    setTimeout(높이, 0);
+    높이예약(높이);
     return ta;
   }
   function 회고저장줄(항목들, card) {
@@ -2375,8 +2389,8 @@
     if (상세칸) {
       상세칸.value = 안쓴글.has(상세열쇠(h)) ? 안쓴글.get(상세열쇠(h)) : 상세만(h.계획); 상세칸.placeholder = '세부 계획·방법을 자유롭게';
       상세칸.classList.add('상세칸');
-      const 높이 = () => { 상세칸.style.height = 'auto'; 상세칸.style.height = Math.max(56, 상세칸.scrollHeight + 2) + 'px'; };
-      상세칸.addEventListener('input', 높이); setTimeout(높이, 0);
+      const 높이 = () => 칸높이(상세칸, 56);
+      상세칸.addEventListener('input', 높이); 높이예약(높이);
     }
     const 줄 = 요소('div','입력줄');
     const 저장 = 요소('button','작은단추','저장');
@@ -2387,8 +2401,8 @@
     const 메모칸 = 요소('textarea','메모칸');
     if (메모칸) {
       메모칸.value = 안쓴글.has(메모열쇠(h)) ? 안쓴글.get(메모열쇠(h)) : h.평가메모 || ''; 메모칸.placeholder = '이 항목을 돌아보며. 길게 써도 다른 화면엔 첫 줄만';
-      const 높이 = () => { 메모칸.style.height = 'auto'; 메모칸.style.height = Math.max(56, 메모칸.scrollHeight + 2) + 'px'; };
-      메모칸.addEventListener('input', 높이); setTimeout(높이, 0);
+      const 높이 = () => 칸높이(메모칸, 56);
+      메모칸.addEventListener('input', 높이); 높이예약(높이);
     }
     // 평가 구역의 ○△✕ — 분기·연간 고치기 칸에서도 고른다. 저장 단추를 누를 때 함께 쓴다 (사용자, 2026-10-11)
     let 고른평가 = h.평가;
@@ -2605,8 +2619,8 @@
     살피기();
     ta.addEventListener('input', 살피기);
     // 글 길이만큼 칸이 늘어난다 — 길게 써도 스크롤 없이 다 보이게
-    const 높이 = () => { ta.style.height = 'auto'; ta.style.height = Math.max(56, ta.scrollHeight + 2) + 'px'; };
-    ta.addEventListener('input', 높이); setTimeout(높이, 0);
+    const 높이 = () => 칸높이(ta, 56);
+    ta.addEventListener('input', 높이); 높이예약(높이);
     btn.addEventListener('click', () => {
       const 글 = ta.value.trim();
       const 쓸일 = 저장함수(글);
