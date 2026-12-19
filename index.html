@@ -361,6 +361,10 @@
   .항목줄 .평가들 button.이월단추{width:auto!important;padding:0 6px;font-size:10.5px}
   .항목줄 + .상세글{margin-top:9px}
   .항목줄 + .평가메모,.상세글 + .평가메모{margin-top:10px}
+  /* 제목이 두 줄이면 「상세」 단추와 ✕ 꼬리표는 그 아랫줄에 띄워 놓는다 — 한 줄이면 제목 옆 그대로 (사용자, 2026-12-19) */
+  .항목글:has(>.상세단추){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:12px}
+  .항목글>.상세단추,.항목글:has(>.상세단추)>.꼬리표{margin-left:0}
+  .항목줄 + div > .칸이름:first-child{margin-top:12px}
   /* 참고 묶음 — 본문보다 한 단계 낮게. 접힌 줄은 옅은 상자에 묻히고, 펼친 것만 흰 칸이 된다 (사용자, 2026-12-19 — 8k.77) */
   .영역머리:has(+ .참고묶음){margin-bottom:0}
   .참고묶음{margin:12px 0 0;padding:4px;background:rgba(120,98,55,.075);border-radius:12px}
