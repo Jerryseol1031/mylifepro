@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>나란히 보기</title>
+<style>body{margin:0;padding:20px;display:grid;grid-template-columns:repeat(6,360px);gap:20px 24px;background:#77746e;font:700 18px "Malgun Gothic";color:#fff;width:max-content}iframe{display:block;border:0;width:360px;height:760px;margin-top:8px;background:#fff}#결과{grid-column:1/-1;white-space:pre-wrap;font-size:14px;margin:0}</style>
+<body><pre id="결과">30초쯤 뒤 여기에 화면마다 넘친 곳의 수가 나온다</pre><script>
+const 화면 = [['일간','go=일간'],['일간 · 모두 펼침','go=일간&all=1'],['일간 · 두 줄 제목','go=일간&long=1&s=open'],['일간 · 고치기','go=일간&s=edit'],['일간 · 순서 변경','go=일간&s=move'],['일간 · 주제 여덟','go=일간&many=1&all=1'],
+  ['주간','go=주간'],['분기','go=분기'],['연간','go=연간'],['로드맵 · 내림','go=로드맵&y=900'],['설정','go=설정'],['처음 쓰는 사람','새사람&go=일간']];
+화면.forEach(([이름, 주소]) => { const d = document.createElement('div'); d.textContent = 이름; const f = document.createElement('iframe'); f.src = (주소.startsWith('새사람') ? '/?' : '/?많이&me=1&') + 주소; d.append(f); document.body.append(d); });
+setTimeout(() => { document.getElementById('결과').textContent = [...document.querySelectorAll('iframe')].map((f, i) => { const D = f.contentDocument;
+  return 화면[i][0] + ' — 폭 ' + D.documentElement.scrollWidth + '/' + f.contentWindow.innerWidth + ' · 넘침 ' + [...D.querySelectorAll('body *')].filter(x => { const q = x.getBoundingClientRect(); return q.width && q.right > 361 && !x.closest('.흐름표틀'); }).length; }).join('\n'); }, 28000);
+</script>
