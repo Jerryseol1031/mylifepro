@@ -8,7 +8,7 @@ if(s==='ok'){const m=document.querySelector('#msg');m.style.display='';m.innerHT
 if(s[0]==='t'){const 말={tname:'이름 바꾸기',tcolor:'색 바꾸기',tmove:'다른 주제로 옮기기'}[s];document.querySelector('.묶음제목단추').click();await w(300);if(말)[...document.querySelectorAll('.묶음메뉴 button')].find(b=>b.textContent===말).click();await w(300);document.querySelector('.묶음').scrollIntoView();window.scrollBy(0,-90);return}
 if(s==='move')[...document.querySelectorAll('.순서단추')].find(b=>b.textContent==='순서 변경').click();
 if(s==='hoe')[...document.querySelectorAll('.순서단추')].find(b=>b.textContent==='전체 회고').click();
-if(s==='edit'){항()[0].querySelector('.항목글').click();await w(300);const b=[...document.querySelectorAll('.고치기펼침 button')].find(b=>/바꾸기|고르기 ▸/.test(b.textContent));if(b)b.click()}
+if(s==='edit'){항()[0].querySelector('.항목글').click();await w(300);const b=[...document.querySelectorAll('.고치기펼침 button')].find(b=>/^주제 (변경하기|고르기)/.test(b.textContent));if(b)b.click()}
 if(s==='ref'){const m=[...document.querySelectorAll('.참고머리')].find(b=>/전날/.test(b.textContent));m.click()}
 await w(400);(s==='ref'?[...document.querySelectorAll('.참고')].find(b=>/전날/.test(b.textContent)):document.querySelector('li')).scrollIntoView();window.scrollBy(0,-110)}
 })();

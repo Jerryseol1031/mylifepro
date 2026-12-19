@@ -1,6 +1,8 @@
 (async()=>{const w=n=>new Promise(r=>setTimeout(r,n)),out=[];const 줄=t=>[...document.querySelectorAll('.참고')].find(e=>e.querySelector('.참고제목')?.textContent.includes(t));
 const 기다=async(f,n=300)=>{for(let i=0;i<n;i++){const v=f();if(v)return v;await w(100)}};const 화면글=()=>document.querySelector('#화면').textContent;const ok=(n,v)=>out.push((v?'OK ':'실패 ')+n);
 __탭['계획항목'].push(['yr1','연',String(new Date().getFullYear()),'base_action','실행 초점','','','연간 실행 글','','','1','','']);
+const 올해=new Date().getFullYear();__탭['로드맵'].push(__탭['로드맵'][0].map(c=>({'연도':String(올해),'3년 후':'삼년 글','1년 후':'일년 첫 줄\n일년 둘째 줄\n일년 셋째 줄'}[c]||'')));
+['','일부','했다'].forEach((평,i)=>__탭['계획항목'].push(['la'+i,'연',String(올해-1),'base_goal','핵심 목표','','','지난 목표 '+i,평,'','0',String(i+2),'','']));
 __탭['계획항목'].find(r=>r[0]==='it_t1')[7]+='\n시험 상세';
 try{await 기다(()=>줄('전날'));await w(800);
 ok('상세가 접히지 않고 보임',[...document.querySelectorAll('.상세글')].some(e=>/시험 상세/.test(e.textContent)&&e.offsetHeight>0)&&!document.querySelector('.상세단추'));
@@ -20,12 +22,14 @@ k.click();await w(4000);ok('「분기 화면 ›」 이동',/분기/.test(docume
 ok('단추 안 단추 없음',!document.querySelector('button button'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='연간').click();await 기다(()=>/로드맵/.test(document.querySelector('#화면 .참고제목')?.textContent));await w(500);
 ok('연간은 핵심 목표만(적은 기록은 시트에 그대로)',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 실행 글/.test(화면글())&&__탭['계획항목'].some(r=>r[0]==='yr1'));
+{const 로=줄('로드맵').textContent;ok('연간 참고: 1년 후만, 글 전체',/일년 첫 줄\n일년 둘째 줄\n일년 셋째 줄/.test(로)&&!/3년 후|삼년|더 보기/.test(로));
+const 요=줄('지난 해').querySelector('.참고요약').textContent;ok('평가 개수는 ○ △ ✕ 차례: '+요.trim(),/○1.*△1.*✕1.*·1/.test(요));}
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='일간').click();await 기다(()=>줄('전날'));await w(500);
 const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textContent===t),쓰기=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},바닥=()=>document.querySelector('.바닥줄'),붙음=()=>{const q=바닥().getBoundingClientRect();return q.top>=0&&Math.abs(q.bottom-innerHeight)<2};
 const 아래=()=>[...바닥().querySelectorAll('button')].filter(b=>b.style.display!=='none').map(b=>b.textContent).join('|'),아래단=t=>[...바닥().querySelectorAll('button')].find(b=>b.textContent===t),시트=글=>__탭['계획항목'].some(r=>r[9]===글);
 단('전체 회고').click();await w(200);ok('전체 회고: 쓰는 칸은 평가 메모만, 안내 문구 없음',!document.querySelector('.상세칸')&&document.querySelector('.메모칸').placeholder==='');document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 안 썼으면 아래에 닫기만',붙음()&&아래()==='회고 닫기');
 쓰기(document.querySelector('.메모칸'),'시험 메모');쓰기(바닥().closest('.card').querySelector('[data-자리^="피드백"] textarea'),'시험 총평');const 단추둘=아래();아래단('저장').click();await 기다(()=>시트('시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
-ok('저장 한 번에 메모와 피드백, 열린 채로',단추둘==='저장|저장하고 닫기'&&아래()==='회고 닫기'&&시트('시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
+ok('저장 한 번에 메모와 피드백, 열린 채로',단추둘==='회고 닫기|저장|저장하고 닫기'&&아래()==='회고 닫기'&&시트('시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
 아래단('회고 닫기').click();await w(200);ok('아래 닫기로 닫힘',!바닥()&&/피드백 및 총평/.test(화면글()));
 단('전체 회고').click();await w(200);쓰기(document.querySelector('.메모칸'),'둘째 메모');document.querySelector('.메모칸').scrollIntoView({block:'center'});await w(200);const 자=()=>document.querySelector('[data-자리^="항목"]'),자리전=Math.round(자().getBoundingClientRect().top);아래단('저장하고 닫기').click();await w(200);const 자리후=Math.round(자().getBoundingClientRect().top),바로닫힘=!바닥();
 await 기다(()=>시트('둘째 메모'));ok('저장하고 닫기: 한 번에, 보던 자리 '+자리전+'→'+자리후,바로닫힘&&시트('둘째 메모')&&Math.abs(자리후-자리전)<=1);await 기다(()=>/저장됨/.test(document.querySelector('#msg').textContent));
@@ -33,16 +37,19 @@ await 기다(()=>시트('둘째 메모'));ok('저장하고 닫기: 한 번에, �
 아래단('저장하고 닫기').click();await 기다(()=>시트('실패할 메모'));ok('저장하고 닫기: 실패하면 다시 열리고 글이 남음',되살림==='실패할 메모'&&시트('실패할 메모')&&!바닥());await 기다(()=>/저장됨/.test(document.querySelector('#msg').textContent));
 const 칩들=()=>[...document.querySelectorAll('.고치기펼침 .칩')],누름=e=>{e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));e.click()},밖=()=>document.querySelector('#화면 .칸제목'),옛확인=window.confirm;let 물음=0,답=false;window.confirm=()=>{물음++;return 답};
 const 첫줄=()=>document.querySelector('.묶음 li').getBoundingClientRect().top,줄전=첫줄();누름(document.querySelector('.묶음제목단추'));const 떴나=!!document.querySelector('.묶음메뉴');ok('주제 메뉴: 아래 항목을 밀지 않고 위에 뜸',Math.abs(첫줄()-줄전)<1);누름(밖());ok('주제 메뉴: 밖을 누르면 닫힘',떴나&&!document.querySelector('.묶음메뉴')&&!물음);
-누름(document.querySelector('.묶음 .항목글'));const 접힘=칩들().length;[...document.querySelectorAll('.고치기펼침 button')].find(b=>b.textContent==='바꾸기 ▸').click();ok('고치기: 주제는 하나만 보이고, 바꾸기를 누르면 모두',접힘===1&&칩들().length>=4&&칩들().filter(b=>b.classList.contains('골라짐')).length===1&&칩들().pop().textContent==='+ 새 주제');
+const 여닫=()=>[...document.querySelectorAll('.고치기펼침 button')].find(b=>/^주제 (변경하기|고르기)/.test(b.textContent)),보임=()=>칩들().filter(b=>b.offsetHeight>0);
+누름(document.querySelector('.묶음 .항목글'));const 접힘=보임().length,접힌글=여닫().textContent,여닫위=()=>Math.round(여닫().getBoundingClientRect().top),접힌위=여닫위();여닫().click();
+ok('고치기: 주제 변경하기를 누르면 그 줄은 그대로, 아래로 펼쳐짐',접힘===1&&접힌글==='주제 변경하기 ▸'&&여닫().textContent==='주제 변경하기 ▾'&&여닫위()===접힌위&&보임().length>=5&&칩들().filter(b=>b.classList.contains('골라짐')).length===1&&칩들().pop().textContent==='+ 새 주제');
+여닫().click();ok('고치기: 다시 누르면 접힘',보임().length===1&&여닫().textContent===접힌글);
 누름(밖());ok('고치기: 안 고쳤으면 묻지 않고 닫힘',!document.querySelector('.고치기펼침')&&!물음);
 누름(document.querySelector('.묶음 .항목글'));const 고칠=document.querySelector('.고치기펼침 .제목칸');쓰기(고칠,'고친 제목');누름(밖());const 남음=물음===1&&!!document.querySelector('.고치기펼침');답=true;누름(밖());
 ok('고치기: 고쳤으면 묻고, 취소하면 그대로',남음&&물음===2&&!document.querySelector('.고치기펼침')&&!/고친 제목/.test(화면글()));
-누름(document.querySelector('.묶음 .항목글'));칩들()[0].click();const 고른글=칩들().find(b=>!b.classList.contains('골라짐')&&!/새 주제/.test(b.textContent)).textContent;칩들().find(b=>b.textContent===고른글).click();[...document.querySelectorAll('.고치기펼침 button')].find(b=>b.textContent==='저장').click();await w(9000);
-ok('고치기: 알약을 골라 저장하면 주제가 바뀜('+고른글+')',__탭['계획항목'].filter(r=>r[1]==='일'&&r[6]===고른글&&r[11]).length>0&&!document.querySelector('.고치기펼침')&&물음===2);window.confirm=옛확인;
+누름(document.querySelector('.묶음 .항목글'));여닫().click();const 고른글=칩들().find(b=>b.tagName==='BUTTON'&&!b.classList.contains('골라짐')&&!/새 주제/.test(b.textContent)).textContent;칩들().find(b=>b.textContent===고른글).click();const 윗칩=칩들()[0].textContent;[...document.querySelectorAll('.고치기펼침 button')].find(b=>b.textContent==='저장').click();await 기다(()=>__탭['계획항목'].some(r=>r[1]==='일'&&r[6]===고른글&&r[11]&&r[12]));
+ok('고치기: 알약을 골라 저장하면 주제가 바뀜('+고른글+')',__탭['계획항목'].filter(r=>r[1]==='일'&&r[6]===고른글&&r[11]).length>0&&윗칩===고른글&&!document.querySelector('.고치기펼침')&&물음===2);window.confirm=옛확인;
 document.querySelector('#로드맵단추').click();const a=await 기다(()=>document.querySelector('.로드맵칸 textarea'));await w(500);a.value='시험 가치';a.dispatchEvent(new Event('input',{bubbles:true}));const 칸=n=>document.querySelector('[data-자리="로드맵:'+n+'"]'),넘=i=>document.querySelectorAll('.설정머리 .넘김')[i].click(),위=n=>Math.round(칸(n).getBoundingClientRect().top);
 쓰기(칸('비전').querySelector('textarea'),'시험 비전\n둘째 줄\n셋째 줄\n넷째 줄\n다섯째 줄');칸('미션').scrollIntoView({block:'center'});await w(200);const 전=위('미션');넘(1);await w(200);
 ok('해를 넘겨도 보던 항목이 그 자리 '+전+'→'+위('미션'),Math.abs(위('미션')-전)<=1&&붙음()&&document.querySelector('.설정머리').getBoundingClientRect().top===0);
-쓰기(칸('미션').querySelector('textarea'),'다음 해 미션');바닥().lastChild.click();await w(16000);
+쓰기(칸('미션').querySelector('textarea'),'다음 해 미션');바닥().lastChild.click();await 기다(()=>/다음 해 미션/.test(JSON.stringify(__탭['로드맵']))&&/시험 비전/.test(JSON.stringify(__탭['로드맵']))&&/저장됨/.test(document.querySelector('#msg').textContent));
 const 해=document.querySelector('.설정머리 .날짜').textContent.slice(0,4),줄들=__탭['로드맵'].map(r=>r.join('|'));
 ok('저장 한 번에 두 해의 세 칸',줄들.some(s=>s.startsWith(해-1)&&/시험 가치/.test(s)&&/시험 비전/.test(s))&&줄들.some(s=>s.startsWith(해)&&/다음 해 미션/.test(s))&&__탭['로드맵'].filter(r=>r[0]===해).length===1&&바닥().lastChild.disabled);const p=await 기다(()=>document.querySelector('.로드맵칸 .참고'),80);ok('다음 해 로드맵에 지난 해 칸',!!p);if(p){p.querySelector('.참고머리').click();ok('펴면 글 보임·폭',/시험 가치/.test(p.querySelector('.참고몸').textContent)&&p.querySelector('.참고몸').offsetHeight>0&&document.documentElement.scrollWidth<=innerWidth);p.scrollIntoView({block:'center'})}
 }catch(e){out.push('오류 '+e.message)}
