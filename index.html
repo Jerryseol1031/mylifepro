@@ -1827,11 +1827,11 @@
       const 글 = 줄['1년 후'] || '';
       const 로드맵가기 = 글자 => { const b = 요소('button','글자단추', 글자); b.style.padding = '0';
         b.addEventListener('click', ev => { ev.stopPropagation(); if (넘겨도되나()) 로드맵열기(연); }); return b; };
-      const 제목 = 제목칸(연 + '년 로드맵', true);
-      if (글) 제목.appendChild(로드맵가기('로드맵 ›'));
+      // 「1년 후」는 제목에 — 글 앞에 붙이면 글머리 기호가 틀어진다. 「로드맵 ›」은 꺾쇠와 붙어 걷었다(맨 위 「로드맵」 단추) (사용자, 2026-12-22 — 8k.107)
+      const 제목 = 제목칸(연 + '년 로드맵 · 1년 후', true);
       묶음.appendChild(참고칸({ 열쇠: 열쇠앞 + '로드맵', 고정: true, 제목,
         채우기: 틀 => {
-          if (글) { const 글줄 = 요소('div','참고줄', '1년 후: ' + 글); 글줄.style.whiteSpace = 'pre-wrap'; 틀.appendChild(글줄); return; }
+          if (글) { const 글줄 = 요소('div','참고줄', 글); 글줄.style.whiteSpace = 'pre-wrap'; 틀.appendChild(글줄); return; }
           const 없음 = 요소('div','참고줄', '로드맵 1년 후 없음 — '); 없음.appendChild(로드맵가기('로드맵에서 그리기 ›')); 틀.appendChild(없음);
         } }));
     }
