@@ -30,7 +30,7 @@ const 요=[...줄('지난 해').querySelectorAll('.참고요약 .수한칸')].ma
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='일간').click();await 기다(()=>줄('전날'));await w(500);
 const 단=t=>[...document.querySelectorAll('#화면 button')].find(b=>b.textContent===t),쓰기=(e,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))},바닥=()=>document.querySelector('.바닥줄'),붙음=()=>{const q=바닥().getBoundingClientRect();return q.top>=0&&Math.abs(q.bottom-innerHeight)<2};
 const 아래=()=>[...바닥().querySelectorAll('button')].filter(b=>b.style.display!=='none').map(b=>b.textContent).join('|'),아래단=t=>[...바닥().querySelectorAll('button')].find(b=>b.textContent===t),시트=글=>__탭['계획항목'].some(r=>r[9]===글);
-단('전체 회고').click();await w(200);ok('전체 회고: 쓰는 칸은 평가 메모만, 안내 문구 없음',!document.querySelector('.상세칸')&&document.querySelector('.메모칸').placeholder==='');document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 안 썼으면 아래에 닫기만',붙음()&&아래()==='회고 닫기');
+단('전체 회고').click();await w(200);ok('전체 회고: 쓰는 칸은 피드백 메모만, 안내 문구 없음',!document.querySelector('.상세칸')&&document.querySelector('.메모칸').placeholder==='');document.querySelector('.메모칸').scrollIntoView({block:'end'});await w(200);ok('전체 회고: 안 썼으면 아래에 닫기만',붙음()&&아래()==='회고 닫기');
 쓰기(document.querySelector('.메모칸'),'시험 메모');쓰기(바닥().closest('.card').querySelector('[data-자리^="피드백"] textarea'),'시험 총평');const 단추둘=아래();아래단('저장').click();await 기다(()=>시트('시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
 ok('저장 한 번에 메모와 피드백, 열린 채로',단추둘==='회고 닫기|저장|저장하고 닫기'&&아래()==='회고 닫기'&&시트('시험 메모')&&__탭['피드백'].some(r=>r[5]==='시험 총평'));
 아래단('회고 닫기').click();await w(200);ok('아래 닫기로 닫힘',!바닥()&&/피드백 및 총평/.test(화면글()));
