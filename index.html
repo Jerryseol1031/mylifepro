@@ -307,6 +307,10 @@
   .참고 + .참고{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
   .칸제목{border-top:0;padding:0;margin:24px 0 8px;font-size:17px;letter-spacing:-.4px}
   .칸제목::before{display:none}
+  /* 제목 글자 없는 「달성률 · 단추」 줄 — 달성률은 왼쪽, 단추는 늘 오른쪽 (8k.111 · 8k.113) */
+  .칸제목.단추줄{justify-content:flex-start;gap:8px;margin:14px 0 8px;font-size:13px;min-height:30px}
+  .칸제목.단추줄 .제목달성률{margin:0}
+  .칸제목.단추줄 > div{margin-left:auto}
   .순서단추{border-radius:99px}
   li{background:rgba(255,255,255,.8);border-color:var(--line);border-radius:12px;padding:9px 9px 9px 12px}
   .항목글{font-size:15px;font-weight:500}
@@ -440,6 +444,7 @@
     .card > .참고묶음{float:left;width:38%;margin:16px 0 0}
     .card:has(>.참고묶음) > :not(.참고묶음):not(.영역머리){margin-left:calc(38% + var(--옆))}
     .참고묶음 + .칸제목{margin-top:18px}
+    .참고묶음 + .칸제목.단추줄{margin-top:14px}
     .card:has(>.참고묶음) > .글자단추{display:block}
     .흐름표 tr.흐름내용줄 td .흐름내용{width:300px}
     /* 로드맵: 위에서 아래로 쓰는 차례가 중요해 넓어도 휴대폰과 같은 한 열. 글줄이 길어지지 않게 노트 폭만 좁힌다 (사용자, 2026-12-19 — 8k.83) */
@@ -2103,7 +2108,7 @@
 
     // 계획 제목 옆 「순서」 — 누르면 평가 단추 자리에 ▲▼가 나와 항목·주제 순서를 바꾼다
     const 순서중 = 순서모드.has(영역.id);
-    const 제목줄 = 요소('div','칸제목');   // 제목 글자는 없다 — 영역 이름이 이미 제목이다. 달성률과 단추만 담는다 (사용자, 2026-12-23 — 8k.111)
+    const 제목줄 = 요소('div','칸제목 단추줄');   // 제목 글자는 없다 — 영역 이름이 이미 제목이다. 달성률과 단추만 담는다 (사용자, 2026-12-23 — 8k.111)
     // 달성률은 평가한 항목들 바로 위 — 무엇의 달성률인지 바로 보이게 (사용자, 2026-10-14)
     const 률 = 달성률(항목들);
     if (률 != null) 제목줄.appendChild(요소('span','달성률 제목달성률', '달성률 ' + 률 + '%'));
