@@ -44,6 +44,7 @@ const 여닫=()=>[...document.querySelectorAll('.고치기펼침 button')].find(
 누름(document.querySelector('.묶음 .항목글'));const 접힘=보임().length,접힌글=여닫().textContent,여닫위=()=>Math.round(여닫().getBoundingClientRect().top),접힌위=여닫위();여닫().click();
 ok('고치기: 주제 변경하기를 누르면 그 줄은 그대로, 아래로 펼쳐짐',접힘===1&&접힌글==='주제 변경하기 ▸'&&여닫().textContent==='주제 변경하기 ▾'&&여닫위()===접힌위&&보임().length>=5&&칩들().filter(b=>b.classList.contains('골라짐')).length===1&&칩들().pop().textContent==='+ 새 주제');
 여닫().click();ok('고치기: 다시 누르면 접힘',보임().length===1&&여닫().textContent===접힌글);
+ok('고치기: 일간에도 계획·평가 두 구역과 ○△✕',[...document.querySelectorAll('.고치기펼침 .구역이름')].map(e=>e.textContent).join()==='계획,평가'&&document.querySelectorAll('.고치기펼침 .고치기평가 button').length===3);
 누름(밖());ok('고치기: 안 고쳤으면 묻지 않고 닫힘',!document.querySelector('.고치기펼침')&&!물음);
 누름(document.querySelector('.묶음 .항목글'));const 고칠=document.querySelector('.고치기펼침 .제목칸');쓰기(고칠,'고친 제목');누름(밖());const 남음=물음===1&&!!document.querySelector('.고치기펼침');답=true;누름(밖());
 ok('고치기: 고쳤으면 묻고, 취소하면 그대로',남음&&물음===2&&!document.querySelector('.고치기펼침')&&!/고친 제목/.test(화면글()));
