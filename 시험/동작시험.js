@@ -23,6 +23,7 @@ ok('주간: 제목 아래 날짜 범위 '+(document.querySelector('.기간범위
 ok('주간 실행 초점: 분기 핵심 목표 펼침 · 분기 실행·체질 초점 참고 없음',줄('분기 핵심 목표').classList.contains('열림')&&/자격시험 2차 합격/.test(줄('분기 핵심 목표').textContent)&&!줄('분기 실행 초점')&&!줄('분기 체질 초점'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='분기').click();await 기다(()=>/지난 분기 핵심 문제/.test(화면글()));await w(800);
 ok('분기는 핵심 목표만 · 「연간 화면 ›」 없음',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 화면|앱 만들기에 집중/.test(화면글())&&!document.querySelector('.참고가기')&&__탭['계획항목'].some(r=>r[0]==='it_q3'));
+ok('지난 분기 참고: 「총평 있음」 · 펴면 「총평: 」',/총평 있음/.test(줄('지난 분기 핵심 목표')?.textContent||'')&&/총평: /.test(줄('지난 분기 핵심 목표')?.textContent||'')&&!/피드백 있음|피드백: /.test(화면글()));
 ok('단추 안 단추 없음',!document.querySelector('button button'));
 [...document.querySelectorAll('.단위들 button')].find(b=>b.textContent.trim()==='연간').click();await 기다(()=>/로드맵/.test(document.querySelector('#화면 .참고제목')?.textContent));await w(500);
 ok('연간은 핵심 목표만(적은 기록은 시트에 그대로)',/핵심 목표/.test(화면글())&&!/실행 초점|체질 초점|연간 실행 글/.test(화면글())&&__탭['계획항목'].some(r=>r[0]==='yr1'));
